@@ -58,6 +58,10 @@ Window::Window() :
 	Adjustment_amplitude_max(Gtk::Adjustment::create(ADC_LIMIT, 0.0, ADC_LIMIT, 1, 0.0, 0.0)),
 	Adjustment_cut_adcOffset_min(Gtk::Adjustment::create(0.0, 0.0, 1000, 1, 0.0, 0.0)),
 	Adjustment_cut_adcOffset_max(Gtk::Adjustment::create(1000, 0.0, 1000, 1, 0.0, 0.0)),
+	Adjustment_cut_baselineConstant_min(Gtk::Adjustment::create(0.0, 0.0, 1000, 1, 0.0, 0.0)),
+	Adjustment_cut_baselineConstant_max(Gtk::Adjustment::create(1000, 0.0, 1000, 1, 0.0, 0.0)),
+	Adjustment_cut_baselineSlope_min(Gtk::Adjustment::create(-150, -150, 1000, 1, 0.0, 0.0)),
+	Adjustment_cut_baselineSlope_max(Gtk::Adjustment::create(1000, -150, 1000, 1, 0.0, 0.0)),
 	Adjustment_cut_leadingEdgeTime_min(Gtk::Adjustment::create(0.0, 0.0, samplingTime*(NumberOfBins-1), 1, 0.0, 0.0)),
 	Adjustment_cut_leadingEdgeTime_max(Gtk::Adjustment::create(samplingTime*(NumberOfBins-1), 0.0, samplingTime*(NumberOfBins-1), 1, 0.0, 0.0)),
 	Adjustment_cut_calibratedTime_min(Gtk::Adjustment::create(0.0, -100.0, 500, 1, 0.0, 0.0)),
@@ -71,6 +75,10 @@ Window::Window() :
 	Scale_amplitude_max(Adjustment_amplitude_max, Gtk::Orientation::HORIZONTAL),
 	Scale_cut_adcOffset_min(Adjustment_cut_adcOffset_min, Gtk::Orientation::HORIZONTAL),
 	Scale_cut_adcOffset_max(Adjustment_cut_adcOffset_max, Gtk::Orientation::HORIZONTAL),
+	Scale_cut_baselineConstant_min(Adjustment_cut_baselineConstant_min, Gtk::Orientation::HORIZONTAL),
+	Scale_cut_baselineConstant_max(Adjustment_cut_baselineConstant_max, Gtk::Orientation::HORIZONTAL),
+	Scale_cut_baselineSlope_min(Adjustment_cut_baselineSlope_min, Gtk::Orientation::HORIZONTAL),
+	Scale_cut_baselineSlope_max(Adjustment_cut_baselineSlope_max, Gtk::Orientation::HORIZONTAL),
 	Scale_cut_leadingEdgeTime_min(Adjustment_cut_leadingEdgeTime_min, Gtk::Orientation::HORIZONTAL),
 	Scale_cut_leadingEdgeTime_max(Adjustment_cut_leadingEdgeTime_max, Gtk::Orientation::HORIZONTAL),
 	Scale_cut_calibratedTime_min(Adjustment_cut_calibratedTime_min, Gtk::Orientation::HORIZONTAL),
@@ -91,16 +99,7 @@ Window::Window() :
 {
 	// Data
 	ahdc = new AhdcDetector();
-        cut_adcOffset_min = 0;
-        cut_adcOffset_max = 4095;
-        cut_leadingEdgeTime_min = 0;
-        cut_leadingEdgeTime_max = 950;
-		cut_calibratedTime_min = 0;
-        cut_calibratedTime_max = 950;
-        cut_timeOverThreshold_min = 0;
-        cut_timeOverThreshold_max = 950;
-        cut_timeMax_min = 0;
-        cut_timeMax_max = 950;
+
 	// Widgets
 	set_title("ALERT monitoring");
 	set_default_size(1600,990);
@@ -349,6 +348,50 @@ Window::~Window() {
 	delete ahdc;
 }
 
+void Window::add_scale_item(Gtk::Box* parent, std::string name, 
+	Gtk::Scale & scale_min, Glib::RefPtr<Gtk::Adjustment> adjustment_min, double & val_min,
+	Gtk::Scale & scale_max, Glib::RefPtr<Gtk::Adjustment> adjustment_max, double & val_max) {
+	
+	// separator
+	auto separator = Gtk::make_managed<Gtk::Separator>();
+	parent->append(*separator);	
+	// label
+	auto label = Gtk::make_managed<Gtk::Label>();
+	label->set_markup(name.c_str());
+	parent->append(*label);
+	// Min
+	auto box_min = Gtk::make_managed<Gtk::Box>(Gtk::Orientation::HORIZONTAL,10);
+	parent->append(*box_min);
+	box_min->set_margin_start(10);
+	box_min->append(*Gtk::make_managed<Gtk::Label>("MIN"));
+	box_min->append(scale_min);
+	scale_min.set_hexpand(true);
+	scale_min.set_draw_value();
+	scale_min.set_digits(0);
+	adjustment_min->signal_value_changed().connect([adjustment_min, &val_min, this] () -> void {
+				const double val = adjustment_min->get_value();
+				val_min = val;
+                this->update_gui();
+				//std::cout << name << " min : " << val << std::endl;
+			});
+	// Max
+	auto box_max = Gtk::make_managed<Gtk::Box>(Gtk::Orientation::HORIZONTAL,10);
+	parent->append(*box_max);
+	box_max->set_margin_start(10);
+	box_max->append(*Gtk::make_managed<Gtk::Label>("MAX"));
+	box_max->append(scale_max);
+	scale_max.set_hexpand(true);
+	scale_max.set_draw_value();
+	scale_max.set_digits(0);
+	adjustment_max->signal_value_changed().connect([adjustment_max, &val_max, this] () -> void {
+				const double val = adjustment_max->get_value();
+				val_max = val;
+				//std::cout << name << " max : " << val << std::endl;
+                this->update_gui();
+			});
+//Glib::RefPtr<Gtk::Adjustment> Window::Adjustment_cut_adcOffset_min
+}
+
 void Window::on_button_settings_clicked(){
 	std::cout << "Open settings tab ..." << std::endl;
 	// Initialization
@@ -358,6 +401,10 @@ void Window::on_button_settings_clicked(){
 	auto HBox_Scale_amplitude_max = Gtk::make_managed<Gtk::Box>(Gtk::Orientation::HORIZONTAL,10);
 	auto HBox_Scale_cut_adcOffset_min = Gtk::make_managed<Gtk::Box>(Gtk::Orientation::HORIZONTAL,10);
 	auto HBox_Scale_cut_adcOffset_max = Gtk::make_managed<Gtk::Box>(Gtk::Orientation::HORIZONTAL,10);
+	auto HBox_Scale_cut_baselineConstant_min = Gtk::make_managed<Gtk::Box>(Gtk::Orientation::HORIZONTAL,10);
+	auto HBox_Scale_cut_baselineConstant_max = Gtk::make_managed<Gtk::Box>(Gtk::Orientation::HORIZONTAL,10);
+	auto HBox_Scale_cut_baselineSlope_min = Gtk::make_managed<Gtk::Box>(Gtk::Orientation::HORIZONTAL,10);
+	auto HBox_Scale_cut_baselineSlope_max = Gtk::make_managed<Gtk::Box>(Gtk::Orientation::HORIZONTAL,10);
 	auto HBox_Scale_cut_leadingEdgeTime_min = Gtk::make_managed<Gtk::Box>(Gtk::Orientation::HORIZONTAL,10);
 	auto HBox_Scale_cut_leadingEdgeTime_max = Gtk::make_managed<Gtk::Box>(Gtk::Orientation::HORIZONTAL,10);
 	auto HBox_Scale_cut_calibratedTime_min = Gtk::make_managed<Gtk::Box>(Gtk::Orientation::HORIZONTAL,10);
@@ -539,6 +586,15 @@ void Window::on_button_settings_clicked(){
 				this->cut_adcOffset_max = val;
                 update_gui();
 			});
+
+	// Test
+	add_scale_item(VBox_settings, "<b> baseline constant </b>",
+		Scale_cut_baselineConstant_min, Adjustment_cut_baselineConstant_min, cut_baselineConstant_min, 
+		Scale_cut_baselineConstant_max, Adjustment_cut_baselineConstant_max, cut_baselineConstant_max);
+	add_scale_item(VBox_settings, "<b> baseline slope </b>",
+		Scale_cut_baselineSlope_min, Adjustment_cut_baselineSlope_min, cut_baselineSlope_min, 
+		Scale_cut_baselineSlope_max, Adjustment_cut_baselineSlope_max, cut_baselineSlope_max);
+	
 	auto Separator1 = Gtk::make_managed<Gtk::Separator>();
 	VBox_settings->append(*Separator1);	
 	// Scale_cut_leadingEdgeTime_min
@@ -1327,11 +1383,17 @@ bool Window::dataEventAction() {
             for (int bin=0; bin < binOffset; bin++){
                 samples.push_back(0.0);
             }
+			std::vector<double> xb(4), yb(4);
             for (int bin=0; bin < NumberOfBins - binOffset; bin++){
                 std::string binName = "s" + std::__cxx11::to_string(bin+1);
                 short value = wfBank.getInt(binName.c_str(), col);
                 samples.push_back(value);
+				if (bin < 4) {
+					xb[bin] = bin;
+					yb[bin] = value;
+				}
             }
+			std::vector<double> baseline = linear_regression(xb, yb);
 			// fill histograms
 			double factor = 1.0; // if == samplingTime, (the unit in bin number)
 			double timeMax = this->adcBank.getFloat("time", col)/factor;
@@ -1354,6 +1416,8 @@ bool Window::dataEventAction() {
             wire->pulse.triggered();
             wire->pulse.set_adcMax(adcMax);
             wire->pulse.set_adcOffset(adcOffset);
+			wire->pulse.set_baselineConstant(baseline[0]);
+			wire->pulse.set_baselineSlope(baseline[1]);
             wire->pulse.set_integral(integral);
             wire->pulse.set_timeMax(timeMax);
             wire->pulse.set_leadingEdgeTime(leadingEdgeTime);
@@ -1363,7 +1427,7 @@ bool Window::dataEventAction() {
             wire->pulse.set_samples(samples);
             wire->pulse.set_wfType(wfType);
 			wire->pulse.set_calibratedTime(calibratedTime);
-            bool status = update_cut_flag(adcMax, adcOffset, leadingEdgeTime, calibratedTime, timeOverThreshold, timeMax, wfType);
+            bool status = update_cut_flag(adcMax, adcOffset, baseline[0], baseline[1], leadingEdgeTime, calibratedTime, timeOverThreshold, timeMax, wfType);
             wire->pulse.set_mask(status);
             if (status) {
 					hist1d_adcMax.fill(adcMax);
@@ -1954,7 +2018,8 @@ void Window::updateWireStatus() {
                     int wfType = wire->pulse.get_wfType();
                     int nhits = wire->pulse.get_nhits();
 					double calibratedTime = wire->pulse.get_calibratedTime();
-                    bool status = update_cut_flag(adcMax, adcOffset, leadingEdgeTime, calibratedTime, timeOverThreshold, timeMax, wfType);
+					std::vector<double> baseline = {wire->pulse.get_baselineConstant(), wire->pulse.get_baselineSlope()};
+                    bool status = update_cut_flag(adcMax, adcOffset, baseline[0], baseline[1],leadingEdgeTime, calibratedTime, timeOverThreshold, timeMax, wfType);
                     wire->pulse.set_mask(status);
                     if (nhits > 0 && status) nWF++;
                     if ((nhits > 0) && status && is_first) {
@@ -2495,7 +2560,7 @@ void Window::Get_HV_sector(int sector, int layer, int component, int & crate, in
 	}
 }
 
-bool Window::update_cut_flag(double adcMax, double adcOffset, double leadingEdgeTime, double calibratedTime, double timeOverThreshold, double timeMax, int wfType) {
+bool Window::update_cut_flag(double adcMax, double adcOffset, double baselineConstant, double baselineSlope, double leadingEdgeTime, double calibratedTime, double timeOverThreshold, double timeMax, int wfType) {
     bool flag = false; 
     // flag = true means that the wire should be shown
     // wfType cuts : have priority
@@ -2523,6 +2588,10 @@ bool Window::update_cut_flag(double adcMax, double adcOffset, double leadingEdge
                 (adcMax <= cut_amplitude_max) && 
                 (adcOffset >= cut_adcOffset_min) && 
                 (adcOffset <= cut_adcOffset_max) && 
+				(baselineConstant >= cut_baselineConstant_min) && 
+                (baselineConstant <= cut_baselineConstant_max) && 
+				(baselineSlope >= cut_baselineSlope_min) && 
+                (baselineSlope <= cut_baselineSlope_max) && 
                 (leadingEdgeTime >= cut_leadingEdgeTime_min) &&
                 (leadingEdgeTime <= cut_leadingEdgeTime_max) &&
 				(calibratedTime >= cut_calibratedTime_min) &&
@@ -2659,6 +2728,32 @@ void Window::export_as_pdf(std::string name, int width, int height) {
 	auto cr = Cairo::Context::create(surface);
 	functor(cr, width, height);
 	cr->show_page();
+}
+
+std::vector<double> Window::linear_regression(const std::vector<double> & x, const std::vector<double> & y) {
+    if (x.size() != y.size()) return {0,0};
+    int N = x.size();
+
+    double sum_x = 0;
+    double sum_y = 0;
+    double sum_x2 = 0;
+    double sum_y2 = 0;
+    double sum_xy = 0;
+
+    for (int i = 0; i < N; i++) {
+        sum_x += x[i];
+        sum_y += y[i];
+        sum_x2 += x[i]*x[i];
+        sum_y2 += y[i]*y[i];
+        sum_xy += x[i]*y[i];
+    }
+
+    std::vector<double> b(2);
+    double denum = N*sum_x2 - sum_x*sum_x;
+    b[0] = (sum_y*sum_x2 - sum_x*sum_xy)/denum;
+    b[1] = (N*sum_xy - sum_x*sum_y)/denum;
+
+    return b;
 }
 
 /** Main function */

@@ -79,6 +79,8 @@ protected :
 
 	Glib::RefPtr<Gtk::Adjustment> Adjustment_amplitude_min, Adjustment_amplitude_max;
 	Glib::RefPtr<Gtk::Adjustment> Adjustment_cut_adcOffset_min, Adjustment_cut_adcOffset_max;
+	Glib::RefPtr<Gtk::Adjustment> Adjustment_cut_baselineConstant_min, Adjustment_cut_baselineConstant_max;
+	Glib::RefPtr<Gtk::Adjustment> Adjustment_cut_baselineSlope_min, Adjustment_cut_baselineSlope_max;
 	Glib::RefPtr<Gtk::Adjustment> Adjustment_cut_leadingEdgeTime_min, Adjustment_cut_leadingEdgeTime_max;
 	Glib::RefPtr<Gtk::Adjustment> Adjustment_cut_calibratedTime_min, Adjustment_cut_calibratedTime_max;
 	Glib::RefPtr<Gtk::Adjustment> Adjustment_cut_timeOverThreshold_min, Adjustment_cut_timeOverThreshold_max;
@@ -86,6 +88,8 @@ protected :
 	Glib::RefPtr<Gtk::Adjustment> Adjustment_zpos; 
 	Gtk::Scale Scale_amplitude_min, Scale_amplitude_max;
 	Gtk::Scale Scale_cut_adcOffset_min, Scale_cut_adcOffset_max;
+	Gtk::Scale Scale_cut_baselineConstant_min, Scale_cut_baselineConstant_max;
+	Gtk::Scale Scale_cut_baselineSlope_min, Scale_cut_baselineSlope_max;
 	Gtk::Scale Scale_cut_leadingEdgeTime_min, Scale_cut_leadingEdgeTime_max;
 	Gtk::Scale Scale_cut_calibratedTime_min, Scale_cut_calibratedTime_max;
 	Gtk::Scale Scale_cut_timeOverThreshold_min, Scale_cut_timeOverThreshold_max;
@@ -129,6 +133,10 @@ protected :
 	double cut_amplitude_max = 10000;
 	double cut_adcOffset_min = 0;
 	double cut_adcOffset_max = 1000;
+	double cut_baselineConstant_min = 0;
+	double cut_baselineConstant_max = 1000;
+	double cut_baselineSlope_min = -150;
+	double cut_baselineSlope_max = 1000;
 	double cut_leadingEdgeTime_min = 0;
 	double cut_leadingEdgeTime_max = 950;
 	double cut_calibratedTime_min = 0;
@@ -176,7 +184,8 @@ public :
 	int getNumberOfWaveforms();
 	bool is_oscillating(std::vector<double> samples);
 	void getStats(double & MIN_ADC, double & MAX_ADC, int & MIN_OCC, int & MAX_OCC);
-    bool update_cut_flag(double adcMax, double adcOffset, double leadingEdgeTime, double claibratedTime, double timeOverThreshold, double timeMax, int wfType);
+    bool update_cut_flag(double adcMax, double adcOffset, double baselineConstant, double baselineSlope,
+		double leadingEdgeTime, double calibratedTime, double timeOverThreshold, double timeMax, int wfType);
     void update_gui();
     void restart_histograms();
     void updateWireStatus();
@@ -204,6 +213,11 @@ public :
 	void on_draw_3Dview(const Cairo::RefPtr<Cairo::Context>& cr, int width, int height);
 	int layer2number(int digit);
 	void Get_HV_sector(int sector, int layer, int component, int & crate, int & slot, int & channel, int & hv, int & sub_hv);
+	std::vector<double> linear_regression(const std::vector<double> & x, const std::vector<double> & y);
+	void add_scale_item(Gtk::Box* parent, std::string name, 
+		Gtk::Scale & scale_min, Glib::RefPtr<Gtk::Adjustment> adjustment_min, double & val_min,
+		Gtk::Scale & scale_max, Glib::RefPtr<Gtk::Adjustment> adjustment_max, double & val_max);
+	
 };
 
 #endif

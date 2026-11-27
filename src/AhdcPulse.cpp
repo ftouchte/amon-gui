@@ -40,6 +40,8 @@ void AhdcPulse::reset() {
 void AhdcPulse::set_integral(double _integral) { integral = _integral;}
 void AhdcPulse::set_adcMax(double _adcMax) { adcMax = _adcMax;}
 void AhdcPulse::set_adcOffset(double _adcOffset) { adcOffset = _adcOffset;}
+void AhdcPulse::set_baselineConstant(double _baselineConstant) { baselineConstant = _baselineConstant;}
+void AhdcPulse::set_baselineSlope(double _baselineSlope) { baselineSlope = _baselineSlope;}
 void AhdcPulse::set_timeMax(double _timeMax) { timeMax = _timeMax;}
 void AhdcPulse::set_leadingEdgeTime(double _leadingEdgeTime) { leadingEdgeTime = _leadingEdgeTime;}
 void AhdcPulse::set_calibratedTime(double _calibratedTime) { calibratedTime = _calibratedTime;}
@@ -55,6 +57,8 @@ void AhdcPulse::set_belong_to_a_track(bool _bool) { belongToATrack = _bool;}
 double AhdcPulse::get_integral() const {return integral;}
 double AhdcPulse::get_adcMax() const {return adcMax;}
 double AhdcPulse::get_adcOffset() const {return adcOffset;}
+double AhdcPulse::get_baselineConstant() const {return baselineConstant;}
+double AhdcPulse::get_baselineSlope() const {return baselineSlope;}
 double AhdcPulse::get_timeMax() const {return timeMax;}
 double AhdcPulse::get_leadingEdgeTime() const {return leadingEdgeTime;}
 double AhdcPulse::get_calibratedTime() const {return calibratedTime;}

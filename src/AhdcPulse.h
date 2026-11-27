@@ -16,6 +16,8 @@ class AhdcPulse {
 	double integral;
 	double adcMax;
 	double adcOffset;
+	double baselineConstant;
+	double baselineSlope;
 	double timeMax;
 	double leadingEdgeTime;
 	double calibratedTime;
@@ -31,6 +33,8 @@ public :
 	void set_integral(double _integral);
 	void set_adcMax(double _adcMax);
 	void set_adcOffset(double _adcOffset);
+	void set_baselineConstant(double _baselineConstant);
+	void set_baselineSlope(double _baselineSlope);
 	void set_timeMax(double _timeMax);
 	void set_leadingEdgeTime(double _leadingEdgeTime);
 	void set_calibratedTime(double _calibratedTime);
@@ -46,6 +50,8 @@ public :
 	double get_integral() const;
 	double get_adcMax() const;
 	double get_adcOffset() const;
+	double get_baselineConstant() const;
+	double get_baselineSlope() const;
 	double get_timeMax() const;
 	double get_leadingEdgeTime() const;
 	double get_calibratedTime() const;
