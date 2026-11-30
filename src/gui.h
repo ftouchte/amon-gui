@@ -224,6 +224,7 @@ public :
 	void add_scale_item(Gtk::Box* parent, std::string name, 
 		Gtk::Scale & scale_min, Glib::RefPtr<Gtk::Adjustment> adjustment_min, double & val_min,
 		Gtk::Scale & scale_max, Glib::RefPtr<Gtk::Adjustment> adjustment_max, double & val_max);
+	void fitParabolic(const std::vector<double> & x, const std::vector<double> & y, double & A, double & B, double & C, double & xpeak, double & ypeak);
 	
 };
 

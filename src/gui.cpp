@@ -1358,7 +1358,7 @@ void Window::cairo_plot_waveform_derivative(const Cairo::RefPtr<Cairo::Context>&
 		return ;
 	}
 
-	std::vector<double> vx(NumberOfBins-1), vy(NumberOfBins);
+	std::vector<double> vx(NumberOfBins-1), vy(NumberOfBins-1);
 	for (int i = 0; i < NumberOfBins; i++){
 		vx[i] = samplingTime*i;
 		vy[i] = (samples[i+1]-samples[i])/samplingTime;
@@ -1413,6 +1413,63 @@ void Window::cairo_plot_waveform_derivative(const Cairo::RefPtr<Cairo::Context>&
 	}
 	cr->stroke();
 
+
+	// parabolic fit
+	int binMax = 0;
+	double max = vy[0]; // overwrite
+	for (int i = 0; i < (int) vx.size(); i++) {
+		if (samples[i] > 0 && vy[i] > max) {
+			binMax = i;
+			max = vy[i];
+		}
+			
+	}
+	if (binMax > 0 && binMax < (int) vx.size() -1) {
+		double A, B, C, xpeak, ypeak;
+		std::vector<double> xx = {vx[binMax-1], vx[binMax], vx[binMax+1]};
+		std::vector<double> yy = {vy[binMax-1], vy[binMax], vy[binMax+1]};
+		fitParabolic(xx, yy, A, B, C, xpeak, ypeak);
+
+		// Draw
+		int Npts = 100;
+		double xdelta = 100;
+		double xinf = xpeak - xdelta;
+		double xsup = xpeak + xdelta;
+		std::vector<double> px(Npts+1), py(Npts+1);
+		for (int i = 0; i <= Npts; i++) {
+			px[i] = xinf + i*(xsup-xinf)/Npts;
+			py[i] = A*px[i]*px[i] + B*px[i] + C;
+		} 
+		cr->set_source_rgb(1.0, 0.0, 0.0);
+		cr->set_line_width(0.005*seff);
+		cr->move_to(x2w(px[0]),y2h(py[0]));
+		for (int i = 1; i <= Npts; i++) {
+			// draw a line between points i and i-1
+			cr->line_to(x2w(px[i]),y2h(py[i]));
+		}
+		cr->stroke();
+
+	}
+	
+
+
+}
+
+void Window::fitParabolic(const std::vector<double> & x, const std::vector<double> & y, double & A, double & B, double & C, double & xpeak, double & ypeak) {
+	if (x.size() == y.size() && x.size() ==3) {
+		int y1 = y[0];
+		int y2 = y[1];
+		int y3 = y[2];
+		int x1 = x[0];
+		int x2 = x[1];
+		int x3 = x[2];
+		double denom = (x1 - x2) * (x1 - x3) * (x2 - x3);
+		A = (x3 * (y2 - y1) + x2 * (y1 - y3) + x1 * (y3 - y2)) / denom;
+		B = (x3 * x3 * (y1 - y2) + x2 * x2 * (y3 - y1) + x1 * x1 * (y2 - y3)) / denom;
+		C = (x2 * x3 * (x2 - x3) * y1 + x3 * x1 * (x3 - x1) * y2 + x1 * x2 * (x1 - x2) * y3) / denom;
+		xpeak = -B / (2 * A);
+		ypeak = C - B * B / (4 * A);
+	}
 }
 
 bool Window::dataEventAction() {
