@@ -104,6 +104,8 @@ protected :
 	Gtk::CheckButton CheckButton_wfType_4; 
 	Gtk::CheckButton CheckButton_wfType_5; 
 	Gtk::CheckButton CheckButton_wfType_6;
+
+	Gtk::PopoverMenu m_MenuPopup; // wire menu
 		
 	/******************  DATA  *****************
 	 * *****************************************/
@@ -202,14 +204,19 @@ public :
 	void on_draw_event(const Cairo::RefPtr<Cairo::Context>& cr, int width, int height);
 	void on_draw_occupancy(const Cairo::RefPtr<Cairo::Context>& cr, int width, int height);
 	void on_draw_test(const Cairo::RefPtr<Cairo::Context>& cr, int width, int height);
-	void on_mouse_clicked(int n_press, double x, double y);
-	void ask_user_confirmation(std::string name, int width, int height);
+	AhdcWire* get_wire_on_mouse_clicked(int n_press, double x, double y, int & layer, int & component);
+	void on_primary_button_clicked(int n_press, double x, double y);
+	void on_secondary_button_clicked(int n_press, double x, double y, std::string name, int width, int height);
+	void draw_wire_signal(AhdcWire* wire, int layer, int component, std::string type);
+	void draw_wire_signal_and_derivative(AhdcWire* wire, int layer, int component);
+	void ask_user_confirmation_to_save_as_pdf(std::string name, int width, int height);
 	void select_file_to_save_as_pdf(std::string name, int width, int height);
 	void export_as_pdf(std::string name, int width, int height);
 	//void on_question_dialog_finish(const Glib::RefPtr<Gio::AsyncResult>& result);
 	void on_zpos_value_changed();
 	void on_button_zpos_clicked();
 	void cairo_plot_waveform(const Cairo::RefPtr<Cairo::Context>& cr, int width, int height, AhdcWire* wire, std::string annotation);
+	void cairo_plot_waveform_derivative(const Cairo::RefPtr<Cairo::Context>& cr, int width, int height, AhdcWire* wire, std::string annotation);
 	void on_draw_3Dview(const Cairo::RefPtr<Cairo::Context>& cr, int width, int height);
 	int layer2number(int digit);
 	void Get_HV_sector(int sector, int layer, int component, int & crate, int & slot, int & channel, int & hv, int & sub_hv);

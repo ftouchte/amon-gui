@@ -323,21 +323,27 @@ Window::Window() :
 	/**************************
 	 * Go back in eventViewer
 	 * **********************/
+
+	// Left click : Display waveform in another window
 	auto primary_mouse_click = Gtk::GestureClick::create();
 	primary_mouse_click->set_button(GDK_BUTTON_PRIMARY);
-	primary_mouse_click->signal_pressed().connect(sigc::mem_fun(*this, &Window::on_mouse_clicked));
+	primary_mouse_click->signal_pressed().connect(sigc::mem_fun(*this, &Window::on_primary_button_clicked));
 	DrawingArea_event.add_controller(primary_mouse_click);
 	
+	// Right-click : Save as PDF
 	auto secondary_mouse_click = Gtk::GestureClick::create();
 	secondary_mouse_click->set_button(GDK_BUTTON_SECONDARY);
 	//secondary_mouse_click->signal_pressed().connect(sigc::mem_fun(*this, &Window::ask_user_confirmation));
-	secondary_mouse_click->signal_pressed().connect([this, secondary_mouse_click] (int, double, double) -> void {
+	secondary_mouse_click->signal_pressed().connect([this, secondary_mouse_click] (int n_press, double x, double y) -> void {
 		auto widget = secondary_mouse_click->get_widget();
 		std::string name = widget->get_name();
 		int width = widget->get_width();
 		int height = widget->get_height();
 		std::cout << "Widget name : " << name << std::endl;
-		ask_user_confirmation(name, width, height);
+		//ask_user_confirmation_to_save_as_pdf(name, width, height);
+
+		on_secondary_button_clicked(n_press, x, y, name, width, height);
+
 	});
 	DrawingArea_event.add_controller(secondary_mouse_click);
 }
@@ -401,10 +407,6 @@ void Window::on_button_settings_clicked(){
 	auto HBox_Scale_amplitude_max = Gtk::make_managed<Gtk::Box>(Gtk::Orientation::HORIZONTAL,10);
 	auto HBox_Scale_cut_adcOffset_min = Gtk::make_managed<Gtk::Box>(Gtk::Orientation::HORIZONTAL,10);
 	auto HBox_Scale_cut_adcOffset_max = Gtk::make_managed<Gtk::Box>(Gtk::Orientation::HORIZONTAL,10);
-	auto HBox_Scale_cut_baselineConstant_min = Gtk::make_managed<Gtk::Box>(Gtk::Orientation::HORIZONTAL,10);
-	auto HBox_Scale_cut_baselineConstant_max = Gtk::make_managed<Gtk::Box>(Gtk::Orientation::HORIZONTAL,10);
-	auto HBox_Scale_cut_baselineSlope_min = Gtk::make_managed<Gtk::Box>(Gtk::Orientation::HORIZONTAL,10);
-	auto HBox_Scale_cut_baselineSlope_max = Gtk::make_managed<Gtk::Box>(Gtk::Orientation::HORIZONTAL,10);
 	auto HBox_Scale_cut_leadingEdgeTime_min = Gtk::make_managed<Gtk::Box>(Gtk::Orientation::HORIZONTAL,10);
 	auto HBox_Scale_cut_leadingEdgeTime_max = Gtk::make_managed<Gtk::Box>(Gtk::Orientation::HORIZONTAL,10);
 	auto HBox_Scale_cut_calibratedTime_min = Gtk::make_managed<Gtk::Box>(Gtk::Orientation::HORIZONTAL,10);
@@ -1349,6 +1351,70 @@ void Window::cairo_plot_waveform(const Cairo::RefPtr<Cairo::Context>& cr, int wi
     // }
 }
 
+void Window::cairo_plot_waveform_derivative(const Cairo::RefPtr<Cairo::Context>& cr, int width, int height, AhdcWire* wire, std::string annotation){
+
+	std::vector<double> samples = wire->pulse.get_samples();
+	if (NumberOfBins != (int) samples.size()) {
+		return ;
+	}
+
+	std::vector<double> vx(NumberOfBins-1), vy(NumberOfBins);
+	for (int i = 0; i < NumberOfBins; i++){
+		vx[i] = samplingTime*i;
+		vy[i] = (samples[i+1]-samples[i])/samplingTime;
+	}
+
+
+	double xmin = vx[0], xmax = vx[0];
+	double ymin = vy[0], ymax = vy[0];
+	for (int i = 0; i < NumberOfBins; i++){
+		xmin = (xmin < vx[i]) ? xmin : vx[i];
+ 		xmax = (xmax > vx[i]) ? xmax : vx[i];
+		ymin = (ymin < vy[i]) ? ymin : vy[i];
+		ymax = (ymax > vy[i]) ? ymax : vy[i];
+	}
+	fCanvas canvas(width, height, xmin, xmax, ymin, ymax);
+	canvas.define_coord_system(cr);
+	// canvas.draw_title(cr, "");
+	canvas.draw_xtitle(cr, "time (ns)");
+	canvas.draw_ytitle(cr, "adc/ns");
+	// x coord to width
+	auto x2w = [canvas] (double x) {
+		return canvas.x2w(x);
+	};
+	// y coord to height
+	auto y2h = [canvas] (double y) {
+		return canvas.y2h(y);
+	};
+
+	// draw frame and axis
+	canvas.set_frame_line_width(0.005);
+	canvas.draw_frame(cr); // can be placed here or at the end, the most important is to have defined `canvas.define_coord_system(cr);` before draw plots
+
+	int seff = canvas.get_seff();
+	int heff = canvas.get_heff();
+	int weff = canvas.get_weff();
+
+	// Display the layer ID
+	cr->set_source_rgb(0.0, 0.0, 0.0);
+	cr->select_font_face("@cairo:sans-serif",Cairo::ToyFontFace::Slant::NORMAL,Cairo::ToyFontFace::Weight::NORMAL);
+	cr->set_font_size(seff*0.1);
+	cr->move_to(weff*0.7, -heff*0.8);
+	cr->show_text(annotation);
+
+
+	// Draw points : waveform
+	cr->set_source_rgb(0.0, 0.0, 1.0);
+	cr->set_line_width(0.01*seff);
+	cr->move_to(x2w(vx[0]),y2h(vy[0]));
+	for (int i = 1; i < NumberOfBins; i++) {
+		// draw a line between points i and i-1
+		cr->line_to(x2w(vx[i]),y2h(vy[i]));
+	}
+	cr->stroke();
+
+}
+
 bool Window::dataEventAction() {
 	// hipo4
 	if (hipo_reader.next()) {
@@ -1637,7 +1703,7 @@ void Window::drawWaveformsPerLayer() {
 								int width = widget->get_width();
 								int height = widget->get_height();
 								std::cout << "Widget name : " << name << std::endl;
-								ask_user_confirmation(name, width, height);
+								ask_user_confirmation_to_save_as_pdf(name, width, height);
 							});
 							area_bis->add_controller(secondary_mouse_click);
 							// show window
@@ -1806,7 +1872,7 @@ void Window::drawHistograms() {
 	Grid_histograms.queue_draw();
 }
 
-void Window::on_mouse_clicked (int n_press, double x, double y) {
+AhdcWire* Window::get_wire_on_mouse_clicked(int n_press, double x, double y, int & layer, int & component) {
 	// ************ This portion of code must correspond to the one of on_draw_event !!! ***************
 	int width = DrawingArea_event.get_width();
 	int height = DrawingArea_event.get_height();
@@ -1847,32 +1913,36 @@ void Window::on_mouse_clicked (int n_press, double x, double y) {
 	// Now, I need to retrieve the closest AhdcWire arond this point (ahdc_x, ahdc_y)
 	// then retrieve the layer id
 	// then retrieve the waveform
-	int layer = -1;
-	int component = -1;
+	layer = -1;
+	component = -1;
 	AhdcWire* wire = this->getNearestAhdcWire(ahdc_x, ahdc_y, layer, component);
+
+	printf("======     AhdcWire  ======\n");
+	printf("    x     : %lf\n", wire->x);
+	printf("    y     : %lf\n", wire->y);
+	printf("    layer : %d\n", layer);
+	printf("    comp  : %d\n", component);
+
+	return wire;
+}
+
+void Window::draw_wire_signal(AhdcWire* wire, int layer, int component, std::string type) {
 	if (wire != nullptr) {
-		printf("======     AhdcWire  ======\n");
-		printf("    x     : %lf\n", wire->x);
-		printf("    y     : %lf\n", wire->y);
-		printf("    layer : %d\n", layer);
-		printf("    comp  : %d\n", component);
-		int crate, slot, channel, hv, sub_hv;
-		Get_HV_sector(1, layer, component, crate, slot, channel, hv, sub_hv);
-		printf("    crate : %d\n", crate);
-		printf("    slot  : %d\n", slot);
-		printf("    conn  : %d\n", channel/64 + 1);
-		printf("    chan  : %d\n", channel);
-		printf("    HV_SECTOR : %d-%d\n", hv, sub_hv);
+		
 		int tab_number = Book.get_current_page();
 		if (tab_number == 0) {
 			// popup window
 			auto window = Gtk::make_managed<Gtk::Window>();
-			window->set_title("AHDC pulse");
+			std::string title = "AHDC pulse";
+			if (type == "derivative") {
+				title += " derivative";
+			}
+			window->set_title(title.c_str());
 			window->set_default_size(800,600);
 			char buffer[50];
 			sprintf(buffer, "L%d W%d", layer, component);
 			auto area = Gtk::make_managed<Gtk::DrawingArea>();
-			auto draw_function = [this, wire, buffer] (const Cairo::RefPtr<Cairo::Context>& cr, int width, int height) {
+			auto draw_function = [this, wire, buffer, type] (const Cairo::RefPtr<Cairo::Context>& cr, int width, int height) {
 								if (wire->pulse.get_samples().size() == 0) {
 									cr->set_source_rgb(0.0, 0.0, 0.0);
 									cr->select_font_face("@cairo:sans-serif",Cairo::ToyFontFace::Slant::NORMAL,Cairo::ToyFontFace::Weight::NORMAL);
@@ -1885,14 +1955,22 @@ void Window::on_mouse_clicked (int n_press, double x, double y) {
 									cr->move_to(wpos, hpos);
 									cr->show_text(buffer);
 								} else {
-									cairo_plot_waveform(cr, width, height, wire, buffer);
+									if (type == "signal") {
+										cairo_plot_waveform(cr, width, height, wire, buffer);
+									}
+									else if (type == "derivative") {
+										cairo_plot_waveform_derivative(cr, width, height, wire, buffer);
+									} 
+									
 								}
-						      };
+								};
 			area->set_draw_func(draw_function);
 			window->set_child(*area);
 			// event controller
-			area->set_name(buffer);
-			renderers[buffer] = draw_function;
+			std::string name = "";
+			name = name + buffer + type;
+			area->set_name(name);
+			renderers[name.c_str()] = draw_function;
 			auto secondary_mouse_click = Gtk::GestureClick::create();
 			secondary_mouse_click->set_button(GDK_BUTTON_SECONDARY);
 			secondary_mouse_click->signal_pressed().connect([this, secondary_mouse_click] (int, double, double) -> void {
@@ -1901,68 +1979,191 @@ void Window::on_mouse_clicked (int n_press, double x, double y) {
 				int width = widget->get_width();
 				int height = widget->get_height();
 				std::cout << "Widget name : " << name << std::endl;
-				ask_user_confirmation(name, width, height);
+				ask_user_confirmation_to_save_as_pdf(name, width, height);
 			});
 			area->add_controller(secondary_mouse_click);
 			// show window
 			window->show();
 		}
-		/*char buffer[100];
-		sprintf(buffer, "../ressources/get_hv %d %d %d", layer/10, layer % 10, component);
-		system(buffer);*/
-		TextBuffer_occupancy->set_text("");
-		auto iter = TextBuffer_occupancy->end();
-		iter = TextBuffer_occupancy->insert(iter, "-----------------------------------\n");
-		iter = TextBuffer_occupancy->insert(iter, "|             Output               |\n");
-		iter = TextBuffer_occupancy->insert(iter, "-----------------------------------\n");
-		iter = TextBuffer_occupancy->insert(iter, "\n");
-		{ // x
-			char buffer[50];
-			sprintf(buffer, "x        :   %lf\n", wire->x);
-			iter = TextBuffer_occupancy->insert(iter, buffer);
-		}
-		{ // y
-			char buffer[50];
-			sprintf(buffer, "y        :   %lf\n", wire->y);
-			iter = TextBuffer_occupancy->insert(iter, buffer);
-		}
-		{ // layer
-			char buffer[50];
-			sprintf(buffer, "layer    :   %d\n", layer);
-			iter = TextBuffer_occupancy->insert(iter, buffer);
-		}
-		{ // comp
-			char buffer[50];
-			sprintf(buffer, "comp     :   %d\n", component);
-			iter = TextBuffer_occupancy->insert(iter, buffer);
-		}
-		{ // crate
-			char buffer[50];
-			sprintf(buffer, "crate    :   %d\n", crate);
-			iter = TextBuffer_occupancy->insert(iter, buffer);
-		}
-		{ // slot
-			char buffer[50];
-			sprintf(buffer, "slot     :   %d\n", slot);
-			iter = TextBuffer_occupancy->insert(iter, buffer);
-		}
-		{ // connector
-			char buffer[50];
-			sprintf(buffer, "connector:   %d\n", channel/64 + 1);
-			iter = TextBuffer_occupancy->insert(iter, buffer);
-		}
-		{ // chan
-			char buffer[50];
-			sprintf(buffer, "channel   :   %d\n", channel);
-			iter = TextBuffer_occupancy->insert(iter, buffer);
-		}
-		{ // HV sector
-			char buffer[50];
-			sprintf(buffer, "HV Sector :   %d-%d\n", hv, sub_hv);
-			iter = TextBuffer_occupancy->insert(iter, buffer);
-		}
-		TextView_occupancy.set_buffer(TextBuffer_occupancy);
 	}
+}
+
+void Window::draw_wire_signal_and_derivative(AhdcWire* wire, int layer, int component) {
+
+	auto grid = Gtk::make_managed<Gtk::Grid>();
+	
+	auto window0 = Gtk::make_managed<Gtk::Window>();
+	window0->set_default_size(800,1200);
+	window0->set_child(*grid);
+		
+	// Signal
+	{
+		char buffer[50];
+		sprintf(buffer, "L%d W%d", layer, component);
+		auto area = Gtk::make_managed<Gtk::DrawingArea>();
+		area->set_hexpand(true);
+		area->set_vexpand(true);
+		auto draw_function = [this, wire, buffer] (const Cairo::RefPtr<Cairo::Context>& cr, int width, int height) {
+							if (wire->pulse.get_samples().size() == 0) {
+								cr->set_source_rgb(0.0, 0.0, 0.0);
+								cr->select_font_face("@cairo:sans-serif",Cairo::ToyFontFace::Slant::NORMAL,Cairo::ToyFontFace::Weight::NORMAL);
+								cr->set_font_size(0.1*height);
+								cr->move_to(0, height);
+								Cairo::TextExtents te;
+								cr->get_text_extents(buffer, te);
+								int wpos = 0.5*width - 0.5*te.width;
+								int hpos = height - 0.5*te.height;
+								cr->move_to(wpos, hpos);
+								cr->show_text(buffer);
+							} else {
+								cairo_plot_waveform(cr, width, height, wire, buffer);
+							}
+						};
+		area->set_draw_func(draw_function);
+		grid->attach(*area, 0, 0);
+		
+		// event controller
+		std::string name = "";
+		name = name + buffer + " signal";
+		area->set_name(name);
+		renderers[name.c_str()] = draw_function;
+
+		auto secondary_mouse_click = Gtk::GestureClick::create();
+		secondary_mouse_click->set_button(GDK_BUTTON_SECONDARY);
+		secondary_mouse_click->signal_pressed().connect([this, secondary_mouse_click] (int, double, double) -> void {
+			auto widget = secondary_mouse_click->get_widget();
+			std::string name = widget->get_name();
+			int width = widget->get_width();
+			int height = widget->get_height();
+			std::cout << "Widget name : " << name << std::endl;
+			ask_user_confirmation_to_save_as_pdf(name, width, height);
+		});
+		area->add_controller(secondary_mouse_click);
+	}
+
+	// Derivative
+	{
+		char buffer[50];
+		sprintf(buffer, "L%d W%d", layer, component);
+		auto area = Gtk::make_managed<Gtk::DrawingArea>();
+		area->set_hexpand(true);
+		area->set_vexpand(true);
+		auto draw_function = [this, wire, buffer] (const Cairo::RefPtr<Cairo::Context>& cr, int width, int height) {
+							if (wire->pulse.get_samples().size() == 0) {
+								cr->set_source_rgb(0.0, 0.0, 0.0);
+								cr->select_font_face("@cairo:sans-serif",Cairo::ToyFontFace::Slant::NORMAL,Cairo::ToyFontFace::Weight::NORMAL);
+								cr->set_font_size(0.1*height);
+								cr->move_to(0, height);
+								Cairo::TextExtents te;
+								cr->get_text_extents(buffer, te);
+								int wpos = 0.5*width - 0.5*te.width;
+								int hpos = height - 0.5*te.height;
+								cr->move_to(wpos, hpos);
+								cr->show_text(buffer);
+							} else {
+								cairo_plot_waveform_derivative(cr, width, height, wire, buffer);								
+							}
+						};
+		area->set_draw_func(draw_function);
+		grid->attach(*area, 0, 1);
+		
+		// event controller
+		std::string name = "";
+		name = name + buffer + " derivative";
+		area->set_name(name);
+		renderers[name.c_str()] = draw_function;
+
+		auto secondary_mouse_click = Gtk::GestureClick::create();
+		secondary_mouse_click->set_button(GDK_BUTTON_SECONDARY);
+		secondary_mouse_click->signal_pressed().connect([this, secondary_mouse_click] (int, double, double) -> void {
+			auto widget = secondary_mouse_click->get_widget();
+			std::string name = widget->get_name();
+			int width = widget->get_width();
+			int height = widget->get_height();
+			std::cout << "Widget name : " << name << std::endl;
+			ask_user_confirmation_to_save_as_pdf(name, width, height);
+		});
+		area->add_controller(secondary_mouse_click);
+	}
+	
+	
+	// show window
+	window0->show();
+	
+}
+
+void Window::on_primary_button_clicked (int n_press, double x, double y) {
+	int layer, component;
+	AhdcWire* wire = this->get_wire_on_mouse_clicked(n_press, x, y, layer, component);
+	draw_wire_signal(wire, layer, component, "signal");
+}
+
+void Window::on_secondary_button_clicked (int n_press, double x, double y, std::string name, int width, int height) {
+	int layer, component;
+	AhdcWire* wire = this->get_wire_on_mouse_clicked(n_press, x, y, layer, component);
+	//draw_wire_signal(wire, layer, component);
+
+	if (wire == nullptr) {
+		ask_user_confirmation_to_save_as_pdf(name, width, height);
+	} else {
+		// Inspired by : https://gitlab.gnome.org/GNOME/gtkmm-documentation/-/blob/master/examples/book/menus/popup/examplewindow.cc?ref_type=heads
+		//Create actions
+		auto refActionGroup = Gio::SimpleActionGroup::create();
+		refActionGroup->add_action("show_signal", [this, wire, layer, component] () {draw_wire_signal(wire, layer, component, "signal");});
+		refActionGroup->add_action("show_derivative", [this, wire, layer, component] () {draw_wire_signal(wire, layer, component, "derivative");});
+		refActionGroup->add_action("show_signal_and_derivative", [this, wire, layer, component] () {draw_wire_signal_and_derivative(wire, layer, component);});
+		// ... add other actions
+
+		DrawingArea_event.insert_action_group("examplepopup", refActionGroup);
+
+		auto m_refBuilder = Gtk::Builder::create();
+
+		//Layout the actions in a menubar and toolbar:
+		Glib::ustring ui_info =
+			"<interface>"
+			"  <menu id='menu-examplepopup'>"
+			"    <section>"
+			"		<item>"
+			"        <attribute name='label' translatable='yes'>Show signal</attribute>"
+			"        <attribute name='action'>examplepopup.show_signal</attribute>"
+			"      </item>"
+			"      <item>"
+			"        <attribute name='label' translatable='yes'>Show derivative</attribute>"
+			"        <attribute name='action'>examplepopup.show_derivative</attribute>"
+			"      </item>"
+			"      <item>"
+			"        <attribute name='label' translatable='yes'>Show signal and derivative</attribute>"
+			"        <attribute name='action'>examplepopup.show_signal_and_derivative</attribute>"
+			"      </item>"
+			"    </section>"
+			"  </menu>"
+			"</interface>";
+
+		try
+		{
+			m_refBuilder->add_from_string(ui_info);
+		}
+		catch(const Glib::Error& ex)
+		{
+			std::cerr << "building menus failed: " <<  ex.what();
+		}
+
+		//Get the menu:
+		auto gmenu = m_refBuilder->get_object<Gio::Menu>("menu-examplepopup");
+		if(!gmenu)
+			g_warning("GMenu not found");
+		
+		m_MenuPopup.set_parent(DrawingArea_event);
+		m_MenuPopup.set_menu_model(gmenu);
+		m_MenuPopup.set_has_arrow(false);
+
+		// Show menu
+		const Gdk::Rectangle rect(x, y, 1, 1);
+		m_MenuPopup.set_pointing_to(rect);
+		m_MenuPopup.popup();
+	}
+
+	
 }
 
 AhdcWire* Window::getNearestAhdcWire(double x, double y, int & _layer, int & _component) {
@@ -2126,7 +2327,7 @@ void Window::drawOccupancy() {
 	Grid_occupancy.attach(*area1, 1, 1, 1, 2);
 	// ...
 	auto mouse_click = Gtk::GestureClick::create();
-	mouse_click->signal_pressed().connect(sigc::mem_fun(*this, &Window::on_mouse_clicked));
+	mouse_click->signal_pressed().connect(sigc::mem_fun(*this, &Window::on_primary_button_clicked));
 	area1->add_controller(mouse_click);
 	// hsitogram 2D
 	auto area2 = Gtk::make_managed<Gtk::DrawingArea>();
@@ -2640,7 +2841,7 @@ void Window::restart_histograms() {
 	hist2d_occupancy.reset();
 }
 
-void Window::ask_user_confirmation(std::string name, int width, int height) {
+void Window::ask_user_confirmation_to_save_as_pdf(std::string name, int width, int height) {
 	//auto dialog = Gtk::make_managed<Gtk::AlertDialog>();
 	auto dialog = Gtk::AlertDialog::create();
 	dialog->set_message("Do you want to save it as PDF?");
