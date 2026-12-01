@@ -1359,23 +1359,65 @@ void Window::cairo_plot_waveform(const Cairo::RefPtr<Cairo::Context>& cr, int wi
 	//cr->line_to(x2w(timeMax), 0);
 	cr->stroke();
 
-	// cr->unset_dash();
+	// test
+	add_reconstituted_waveform(cr, x2w, y2h, seff, wire);
 
-	
-    // Display decoded values
-    // {
-    //     cr->set_source_rgb(0.0, 0.0, 0.0);
-    //     cr->select_font_face("@cairo:sans-serif",Cairo::ToyFontFace::Slant::NORMAL,Cairo::ToyFontFace::Weight::NORMAL);
-	//     cr->set_font_size(seff*0.05);
-    //     char buffer[200];
-    //     sprintf(buffer, "ADC = %.0lf, PED = %.*lf, TIME = %.*lf, TOT = %.*lf, wfType = %d", adcMax, 2, adcOffset, 2, leadingEdgeTime, 2, timeOverThreshold, wfType); 
-    //     Cairo::TextExtents te;
-    //     cr->get_text_extents(buffer, te);
-    //     int wpos = 0.5*weff - 0.5*te.width;
-    //     int hpos = -heff - seff*0.05;
-    //     cr->move_to(wpos, hpos);
-    //     cr->show_text(buffer);
-    // }
+}
+
+void Window::add_reconstituted_waveform(const Cairo::RefPtr<Cairo::Context>& cr, std::function<int(double)> x2w, std::function<int(double)> y2h, int seff, AhdcWire* wire) {
+	std::vector<double> samples = wire->pulse.get_samples();
+	if (NumberOfBins != (int) samples.size()) {
+		return ;
+	}
+
+	int binOffsetInf = wire->pulse.get_binOffsetInf();
+	int binOffsetSup = wire->pulse.get_binOffsetSup();
+
+	// compute derivative
+	std::vector<double> vx(NumberOfBins), vy(NumberOfBins);
+	for (int i = 0; i < NumberOfBins; i++){
+		vx[i] = samplingTime*i;
+		if (i >= binOffsetInf && i <= binOffsetSup-2) {
+			vy[i] = (samples[i+1]-samples[i])/samplingTime;
+		} else {
+			vy[i] = 0;
+		}
+	}
+
+	// catch the moment the signal starts to grow
+	int binIncrease = 0;
+	for (int i = 0; i < NumberOfBins; i++){ 
+		if (vy[i] > 0) {
+			binIncrease = i;
+			break;
+		}
+	}
+
+	// overwrite the previous bin at 0
+	for (int i = 0; i < binIncrease; i++) {
+		vy[i] = 0;
+	}
+
+	// reconstitute the signal
+	double integral = 0;
+	std::vector<double> wf(NumberOfBins);
+	for (int i = 0; i < NumberOfBins; i ++) {
+		if (i > 0) {
+			integral += (vy[i-1] + vy[i])*(vx[i]-vx[i-1])/2;
+			wf[i] = integral;
+		} else {
+			wf[i] = 0;
+		}
+	}
+
+	cr->set_source_rgba(1.0, 0.0, 0.0, 0.6);
+	cr->set_line_width(0.01*seff);
+	cr->move_to(vx[0], wf[0]);
+	for (int i = 1; i < NumberOfBins; i++) {
+		cr->line_to(x2w(vx[i]),y2h(wf[i]));
+	}
+	cr->stroke();
+
 }
 
 void Window::cairo_plot_waveform_derivative(const Cairo::RefPtr<Cairo::Context>& cr, int width, int height, AhdcWire* wire, std::string annotation){
@@ -1494,10 +1536,6 @@ void Window::cairo_plot_waveform_derivative(const Cairo::RefPtr<Cairo::Context>&
 	}
 
 }
-
-// void Window::cairo_plot_waveform_reconstituted(const Cairo::RefPtr<Cairo::Context>& cr, int width, int height, AhdcWire* wire, std::string annotation){
-
-// }
 
 void Window::fitParabolic(const std::vector<double> & x, const std::vector<double> & y, double & A, double & B, double & C, double & xpeak, double & ypeak) {
 	if (x.size() == y.size() && x.size() ==3) {
