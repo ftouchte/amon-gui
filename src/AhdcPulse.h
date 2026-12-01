@@ -9,9 +9,11 @@
 #define AHDC_PULSE
 
 #include <vector>
+#include <string>
 
 class AhdcPulse {
 	std::vector<double> samples;
+	std::string str;
 	int wfType;
 	double integral;
 	double adcMax;
@@ -46,6 +48,7 @@ public :
     void set_mask(bool _mask);
     void triggered();
 	void set_belong_to_a_track(bool boolean);
+	void set_str(std::string _str);
 
 	double get_integral() const;
 	double get_adcMax() const;
@@ -64,6 +67,7 @@ public :
     bool is_masked() const;
     int get_nhits() const;
 	bool belong_to_a_track() const;
+	std::string get_str() const;
 };
 
 #endif

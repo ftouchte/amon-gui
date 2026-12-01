@@ -1262,14 +1262,14 @@ void Window::cairo_plot_waveform(const Cairo::RefPtr<Cairo::Context>& cr, int wi
 	//int binOffset = wire->pulse.get_binOffset();
 	//double timeMax = wire->pulse.get_timeMax();
 	double leadingEdgeTime = wire->pulse.get_leadingEdgeTime();
-	double calibratedTime = wire->pulse.get_calibratedTime();
+	//double calibratedTime = wire->pulse.get_calibratedTime();
 	double timeOverThreshold = wire->pulse.get_timeOverThreshold();
 	double adcMax = wire->pulse.get_adcMax();
 	double adcOffset = wire->pulse.get_adcOffset();
 	int wfType = wire->pulse.get_wfType();
 
 	char buffer[200];
-    sprintf(buffer, "ADC = %.0lf, PED = %.*lf, TIME = %.*lf, TOT = %.*lf, wfType = %d", adcMax, 2, adcOffset, 2, calibratedTime, 2, timeOverThreshold, wfType); 
+    sprintf(buffer, "ADC = %.0lf, PED = %.*lf, TIME = %.*lf, TOT = %.*lf, wfType = %d", adcMax, 2, adcOffset, 2, leadingEdgeTime, 2, timeOverThreshold, wfType); 
 	canvas.draw_title(cr, buffer);
 
 	int seff = canvas.get_seff();
@@ -1472,6 +1472,22 @@ void Window::fitParabolic(const std::vector<double> & x, const std::vector<doubl
 	}
 }
 
+void Window::show_signal_samples(AhdcWire* wire, int layer, int component) {
+	auto window = Gtk::make_managed<Gtk::Window>();
+	window->set_expand();
+	char title[50];
+	sprintf(title, "L %d W %d", layer, component);
+	window->set_title(title);
+	auto m_TextView = Gtk::make_managed<Gtk::TextView>();
+	m_TextView->set_wrap_mode(Gtk::WrapMode::WORD);
+	window->set_child(*m_TextView);
+	auto m_refTextBuffer = Gtk::TextBuffer::create();
+	std::string str = wire->pulse.get_str();
+	m_refTextBuffer->set_text(str.c_str());
+	m_TextView->set_buffer(m_refTextBuffer);
+	window->show();
+}
+
 bool Window::dataEventAction() {
 	// hipo4
 	if (hipo_reader.next()) {
@@ -1507,6 +1523,7 @@ bool Window::dataEventAction() {
                 samples.push_back(0.0);
             }
 			std::vector<double> xb(4), yb(4);
+			std::string str = "Samples : ";
             for (int bin=0; bin < NumberOfBins - binOffset; bin++){
                 std::string binName = "s" + std::__cxx11::to_string(bin+1);
                 short value = wfBank.getInt(binName.c_str(), col);
@@ -1515,7 +1532,10 @@ bool Window::dataEventAction() {
 					xb[bin] = bin;
 					yb[bin] = value;
 				}
+				str += std::to_string(value);
+				str += " , ";
             }
+			str += "\n";
 			std::vector<double> baseline = linear_regression(xb, yb);
 			// fill histograms
 			double factor = 1.0; // if == samplingTime, (the unit in bin number)
@@ -1534,6 +1554,9 @@ bool Window::dataEventAction() {
             timestamp = timestamp & 0x00000007;
             double timeCorrection = (timestamp + 0.5)*8.0;
             leadingEdgeTime -= timeCorrection;
+			char formatted_text[200];
+			sprintf(formatted_text, "wfType : %d \namplitude : %lf \npedestal: %lf \nleadingEdgeTime : %lf \ncalibratedTime : %lf \ntimeOverThreshold : %lf\nbinOffset : %d", wfType, adcMax, adcOffset, leadingEdgeTime, calibratedTime, timeOverThreshold, binOffset);
+			str += formatted_text;
             ///////////////////
             AhdcWire *wire = ahdc->GetSector(sector-1)->GetSuperLayer((layer/10)-1)->GetLayer((layer%10)-1)->GetWire(component-1);	
             wire->pulse.triggered();
@@ -1548,6 +1571,7 @@ bool Window::dataEventAction() {
             wire->pulse.set_constantFractionTime(constantFractionTime);
             wire->pulse.set_binOffset(binOffset);
             wire->pulse.set_samples(samples);
+			wire->pulse.set_str(str);
             wire->pulse.set_wfType(wfType);
 			wire->pulse.set_calibratedTime(calibratedTime);
             bool status = update_cut_flag(adcMax, adcOffset, baseline[0], baseline[1], leadingEdgeTime, calibratedTime, timeOverThreshold, timeMax, wfType);
@@ -2169,6 +2193,7 @@ void Window::on_secondary_button_clicked (int n_press, double x, double y, std::
 		refActionGroup->add_action("show_signal", [this, wire, layer, component] () {draw_wire_signal(wire, layer, component, "signal");});
 		refActionGroup->add_action("show_derivative", [this, wire, layer, component] () {draw_wire_signal(wire, layer, component, "derivative");});
 		refActionGroup->add_action("show_signal_and_derivative", [this, wire, layer, component] () {draw_wire_signal_and_derivative(wire, layer, component);});
+		refActionGroup->add_action("debug", [this, wire, layer, component] () {show_signal_samples(wire, layer, component);});
 		// ... add other actions
 
 		DrawingArea_event.insert_action_group("examplepopup", refActionGroup);
@@ -2191,6 +2216,10 @@ void Window::on_secondary_button_clicked (int n_press, double x, double y, std::
 			"      <item>"
 			"        <attribute name='label' translatable='yes'>Show signal and derivative</attribute>"
 			"        <attribute name='action'>examplepopup.show_signal_and_derivative</attribute>"
+			"      </item>"
+			"      <item>"
+			"        <attribute name='label' translatable='yes'>Debug signal</attribute>"
+			"        <attribute name='action'>examplepopup.debug</attribute>"
 			"      </item>"
 			"    </section>"
 			"  </menu>"

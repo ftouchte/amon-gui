@@ -53,6 +53,7 @@ void AhdcPulse::set_wfType(int _type) { wfType = _type;}
 void AhdcPulse::set_mask(bool _mask) { mask = _mask;}
 void AhdcPulse::triggered() { nhits++;}
 void AhdcPulse::set_belong_to_a_track(bool _bool) { belongToATrack = _bool;}
+void AhdcPulse::set_str(std::string _str) {str= _str;}
 
 double AhdcPulse::get_integral() const {return integral;}
 double AhdcPulse::get_adcMax() const {return adcMax;}
@@ -71,3 +72,4 @@ bool AhdcPulse::get_mask() const { return mask;}
 bool AhdcPulse::is_masked() const { return !mask;}
 int AhdcPulse::get_nhits() const { return nhits;}
 bool AhdcPulse::belong_to_a_track() const { return belongToATrack;}
+std::string AhdcPulse::get_str() const {return str;}
