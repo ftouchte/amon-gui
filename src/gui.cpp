@@ -1283,29 +1283,45 @@ void Window::cairo_plot_waveform(const Cairo::RefPtr<Cairo::Context>& cr, int wi
 	cr->move_to(weff*0.7, -heff*0.8);
 	cr->show_text(annotation);
 
-	// Draw points : waveform
-	int binOffset = wire->pulse.get_binOffset();
-	cr->set_source_rgb(0.0, 0.0, 1.0);
-	cr->set_line_width(0.01*seff);
 	std::vector<double> dash_on = {0.02*seff, 0.02*seff};
 	std::vector<double> dash_off = {};
+	cr->set_source_rgb(0.0, 0.0, 1.0);
+	cr->set_line_width(0.01*seff);
+
+	// Draw points : waveform
+	int binOffsetInf = wire->pulse.get_binOffsetInf();
+	int binOffsetSup = wire->pulse.get_binOffsetSup();
+
+	// artifacts
 	cr->move_to(x2w(vx[0]),y2h(vy[0]));
-	for (int i = 1; i <= binOffset; i++) {
-		// draw a line between points i and i-1
-		cr->line_to(x2w(vx[i]),y2h(0));
+	for (int i = 1; i < binOffsetInf; i++) {
+		cr->line_to(x2w(vx[i]),y2h(vy[i]));
 	}
-	cr->line_to(x2w(vx[binOffset]),y2h(vy[binOffset]));
+	cr->line_to(x2w(vx[binOffsetInf]),y2h(vy[binOffsetInf-1]));
+	cr->line_to(x2w(vx[binOffsetInf]),y2h(vy[binOffsetInf]));
 	cr->set_dash(dash_on, 0);
 	cr->stroke();
-	cr->move_to(x2w(vx[binOffset]),y2h(vy[binOffset]));
-	for (int i = binOffset+1; i < NumberOfBins; i++) {
+	
+	// signal
+	cr->move_to(x2w(vx[binOffsetInf]),y2h(vy[binOffsetInf]));
+	for (int i = binOffsetInf+1; i < binOffsetSup; i++) {
 		// draw a line between points i and i-1
 		cr->line_to(x2w(vx[i]),y2h(vy[i]));
 	}
 	cr->set_dash(dash_off, 0);
 	cr->stroke();
 	
-	
+	// artifacts
+	cr->move_to(x2w(vx[binOffsetSup-1]),y2h(vy[binOffsetSup-1]));
+	cr->line_to(x2w(vx[binOffsetSup-1]),y2h(vy[binOffsetSup]));
+	for (int i = binOffsetSup; i < NumberOfBins; i++) {
+		// draw a line between points i and i-1
+		cr->line_to(x2w(vx[i]),y2h(vy[i]));
+	}
+	cr->set_dash(dash_on, 0);
+	cr->stroke();
+	cr->set_dash(dash_off, 0);
+		
 
 	// dash style
 	// std::vector<double> dashes  = {0.02*seff, 0.01*seff};
@@ -1369,10 +1385,17 @@ void Window::cairo_plot_waveform_derivative(const Cairo::RefPtr<Cairo::Context>&
 		return ;
 	}
 
-	std::vector<double> vx(NumberOfBins-1), vy(NumberOfBins-1);
+	int binOffsetInf = wire->pulse.get_binOffsetInf();
+	int binOffsetSup = wire->pulse.get_binOffsetSup();
+
+	std::vector<double> vx(NumberOfBins), vy(NumberOfBins);
 	for (int i = 0; i < NumberOfBins; i++){
 		vx[i] = samplingTime*i;
-		vy[i] = (samples[i+1]-samples[i])/samplingTime;
+		if (i >= binOffsetInf && i <= binOffsetSup-2) {
+			vy[i] = (samples[i+1]-samples[i])/samplingTime;
+		} else {
+			vy[i] = 0;
+		}
 	}
 
 
@@ -1441,6 +1464,14 @@ void Window::cairo_plot_waveform_derivative(const Cairo::RefPtr<Cairo::Context>&
 		std::vector<double> yy = {vy[binMax-1], vy[binMax], vy[binMax+1]};
 		fitParabolic(xx, yy, A, B, C, xpeak, ypeak);
 
+		printf("A : %lf, B : %lf, C : %lf, xp : %lf, yp : %lf\n", A, B, C, xpeak, ypeak);
+
+		for (int i = 0; i < 3; i++){
+			cr->set_source_rgba(1.0, 0.0, 0.0, 0.6);
+			cr->arc(x2w(xx[i]), y2h(yy[i]) , 0.01*seff, 0, 2*M_PI);
+			cr->fill();
+		}
+
 		// Draw
 		int Npts = 100;
 		double xdelta = 100;
@@ -1451,7 +1482,7 @@ void Window::cairo_plot_waveform_derivative(const Cairo::RefPtr<Cairo::Context>&
 			px[i] = xinf + i*(xsup-xinf)/Npts;
 			py[i] = A*px[i]*px[i] + B*px[i] + C;
 		} 
-		cr->set_source_rgb(1.0, 0.0, 0.0);
+		cr->set_source_rgba(1.0, 0.0, 0.0, 0.6);
 		cr->set_line_width(0.005*seff);
 		cr->move_to(x2w(px[0]),y2h(py[0]));
 		for (int i = 1; i <= Npts; i++) {
@@ -1461,19 +1492,21 @@ void Window::cairo_plot_waveform_derivative(const Cairo::RefPtr<Cairo::Context>&
 		cr->stroke();
 
 	}
-	
-
 
 }
 
+// void Window::cairo_plot_waveform_reconstituted(const Cairo::RefPtr<Cairo::Context>& cr, int width, int height, AhdcWire* wire, std::string annotation){
+
+// }
+
 void Window::fitParabolic(const std::vector<double> & x, const std::vector<double> & y, double & A, double & B, double & C, double & xpeak, double & ypeak) {
 	if (x.size() == y.size() && x.size() ==3) {
-		int y1 = y[0];
-		int y2 = y[1];
-		int y3 = y[2];
-		int x1 = x[0];
-		int x2 = x[1];
-		int x3 = x[2];
+		double y1 = y[0];
+		double y2 = y[1];
+		double y3 = y[2];
+		double x1 = x[0];
+		double x2 = x[1];
+		double x3 = x[2];
 		double denom = (x1 - x2) * (x1 - x3) * (x2 - x3);
 		A = (x3 * (y2 - y1) + x2 * (y1 - y3) + x1 * (y3 - y2)) / denom;
 		B = (x3 * x3 * (y1 - y2) + x2 * x2 * (y3 - y1) + x1 * x1 * (y2 - y3)) / denom;
@@ -1528,25 +1561,43 @@ bool Window::dataEventAction() {
 			int sector = wfBank.getInt("sector", col);	
 			int layer = wfBank.getInt("layer", col);
 			int component = wfBank.getInt("component", col);
-            int binOffset = wfBank.getInt("time", col);
-            std::vector<double> samples;
-            for (int bin=0; bin < binOffset; bin++){
-                samples.push_back(0.0);
-            }
+            int binOffsetInf = wfBank.getInt("time", col);
+            std::vector<double> samples(NumberOfBins);
 			std::vector<double> xb(4), yb(4);
+			int binOffsetSup = NumberOfBins;
 			std::string str = "Samples : ";
-            for (int bin=0; bin < NumberOfBins - binOffset; bin++){
-                std::string binName = "s" + std::__cxx11::to_string(bin+1);
-                short value = wfBank.getInt(binName.c_str(), col);
-                samples.push_back(value);
-				if (bin < 4) {
-					xb[bin] = bin;
-					yb[bin] = value;
+            for (int bin=0; bin < NumberOfBins; bin++){
+				if (bin < binOffsetInf) {
+					samples[bin] = 0.0;
+				} else {
+					std::string binName = "s";
+					binName += std::to_string(bin-binOffsetInf+1);
+					short value = wfBank.getInt(binName.c_str(), col);
+                	samples[bin] = value;
+					str += std::to_string(value);
+					str += " , ";
+					if (bin < binOffsetInf + 4) {
+						xb[bin-binOffsetInf] = bin-binOffsetInf;
+						yb[bin-binOffsetInf] = value;
+					}
+					// determine binOffsetSup
+					if (value == 0 && samples[bin-1] == 0 && binOffsetSup == NumberOfBins) {
+						binOffsetSup = bin-1;
+					}
 				}
-				str += std::to_string(value);
-				str += " , ";
             }
 			str += "\n";
+			// << determine binOffsetSup
+			//int binOffsetSup = NumberOfBins;
+			// for (int bin=NumberOfBins-1; bin >= 0; bin--){
+            //     std::string binName = "s" + std::__cxx11::to_string(bin+1);
+            //     short value = wfBank.getInt(binName.c_str(), col);
+            //     if (value != 0) {
+			// 		binOffsetSup = bin+1;
+			// 		break;
+			// 	}
+            // }
+			// >> end determine binOffsetSup
 			std::vector<double> baseline = linear_regression(xb, yb);
 			// fill histograms
 			double factor = 1.0; // if == samplingTime, (the unit in bin number)
@@ -1566,7 +1617,7 @@ bool Window::dataEventAction() {
             double timeCorrection = (timestamp + 0.5)*8.0;
             leadingEdgeTime -= timeCorrection;
 			char formatted_text[200];
-			sprintf(formatted_text, "wfType : %d \namplitude : %lf \npedestal: %lf \nleadingEdgeTime : %lf \ncalibratedTime : %lf \ntimeOverThreshold : %lf\nbinOffset : %d", wfType, adcMax, adcOffset, leadingEdgeTime, calibratedTime, timeOverThreshold, binOffset);
+			sprintf(formatted_text, "wfType : %d \namplitude : %lf \npedestal: %lf \nleadingEdgeTime : %lf \ncalibratedTime : %lf \ntimeOverThreshold : %lf\nbinOffset : %d", wfType, adcMax, adcOffset, leadingEdgeTime, calibratedTime, timeOverThreshold, binOffsetInf);
 			str += formatted_text;
             ///////////////////
             AhdcWire *wire = ahdc->GetSector(sector-1)->GetSuperLayer((layer/10)-1)->GetLayer((layer%10)-1)->GetWire(component-1);	
@@ -1580,11 +1631,12 @@ bool Window::dataEventAction() {
             wire->pulse.set_leadingEdgeTime(leadingEdgeTime);
             wire->pulse.set_timeOverThreshold(timeOverThreshold);
             wire->pulse.set_constantFractionTime(constantFractionTime);
-            wire->pulse.set_binOffset(binOffset);
+            wire->pulse.set_binOffsetInf(binOffsetInf);
             wire->pulse.set_samples(samples);
 			wire->pulse.set_str(str);
             wire->pulse.set_wfType(wfType);
 			wire->pulse.set_calibratedTime(calibratedTime);
+			wire->pulse.set_binOffsetSup(binOffsetSup);
             bool status = update_cut_flag(adcMax, adcOffset, baseline[0], baseline[1], leadingEdgeTime, calibratedTime, timeOverThreshold, timeMax, wfType);
             wire->pulse.set_mask(status);
             if (status) {
@@ -2009,12 +2061,14 @@ AhdcWire* Window::get_wire_on_mouse_clicked(int n_press, double x, double y, int
 	component = -1;
 	AhdcWire* wire = this->getNearestAhdcWire(ahdc_x, ahdc_y, layer, component);
 
-	printf("======     AhdcWire  ======\n");
-	printf("    x     : %lf\n", wire->x);
-	printf("    y     : %lf\n", wire->y);
-	printf("    layer : %d\n", layer);
-	printf("    comp  : %d\n", component);
-
+	if (wire != nullptr) {
+		printf("======     AhdcWire  ======\n");
+		printf("    x     : %lf\n", wire->x);
+		printf("    y     : %lf\n", wire->y);
+		printf("    layer : %d\n", layer);
+		printf("    comp  : %d\n", component);
+	}
+	
 	return wire;
 }
 

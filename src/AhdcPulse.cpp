@@ -47,13 +47,14 @@ void AhdcPulse::set_leadingEdgeTime(double _leadingEdgeTime) { leadingEdgeTime =
 void AhdcPulse::set_calibratedTime(double _calibratedTime) { calibratedTime = _calibratedTime;}
 void AhdcPulse::set_timeOverThreshold(double _timeOverThreshold) { timeOverThreshold = _timeOverThreshold;}
 void AhdcPulse::set_constantFractionTime(double _constantFractionTime) { constantFractionTime = _constantFractionTime;}
-void AhdcPulse::set_binOffset(int _binOffset) { binOffset = _binOffset;}
+void AhdcPulse::set_binOffsetInf(int _binOffsetInf) { binOffsetInf = _binOffsetInf;}
 void AhdcPulse::set_samples(std::vector<double> _samples) { samples = _samples;}
 void AhdcPulse::set_wfType(int _type) { wfType = _type;}
 void AhdcPulse::set_mask(bool _mask) { mask = _mask;}
 void AhdcPulse::triggered() { nhits++;}
 void AhdcPulse::set_belong_to_a_track(bool _bool) { belongToATrack = _bool;}
 void AhdcPulse::set_str(std::string _str) {str= _str;}
+void AhdcPulse::set_binOffsetSup(int _binOffsetSup) { binOffsetSup = _binOffsetSup;}
 
 double AhdcPulse::get_integral() const {return integral;}
 double AhdcPulse::get_adcMax() const {return adcMax;}
@@ -65,7 +66,7 @@ double AhdcPulse::get_leadingEdgeTime() const {return leadingEdgeTime;}
 double AhdcPulse::get_calibratedTime() const {return calibratedTime;}
 double AhdcPulse::get_timeOverThreshold() const {return timeOverThreshold;}
 double AhdcPulse::get_constantFractionTime() const {return constantFractionTime;}
-int    AhdcPulse::get_binOffset() const {return binOffset;}
+int    AhdcPulse::get_binOffsetInf() const {return binOffsetInf;}
 std::vector<double> AhdcPulse::get_samples() const {return samples;}
 int AhdcPulse::get_wfType() const { return wfType;}
 bool AhdcPulse::get_mask() const { return mask;}
@@ -73,3 +74,4 @@ bool AhdcPulse::is_masked() const { return !mask;}
 int AhdcPulse::get_nhits() const { return nhits;}
 bool AhdcPulse::belong_to_a_track() const { return belongToATrack;}
 std::string AhdcPulse::get_str() const {return str;}
+int AhdcPulse::get_binOffsetSup() const {return binOffsetSup;}
