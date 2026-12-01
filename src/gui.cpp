@@ -1283,15 +1283,26 @@ void Window::cairo_plot_waveform(const Cairo::RefPtr<Cairo::Context>& cr, int wi
 	cr->move_to(weff*0.7, -heff*0.8);
 	cr->show_text(annotation);
 
-
 	// Draw points : waveform
+	int binOffset = wire->pulse.get_binOffset();
 	cr->set_source_rgb(0.0, 0.0, 1.0);
 	cr->set_line_width(0.01*seff);
+	std::vector<double> dash_on = {0.02*seff, 0.02*seff};
+	std::vector<double> dash_off = {};
 	cr->move_to(x2w(vx[0]),y2h(vy[0]));
-	for (int i = 1; i < NumberOfBins; i++) {
+	for (int i = 1; i <= binOffset; i++) {
+		// draw a line between points i and i-1
+		cr->line_to(x2w(vx[i]),y2h(0));
+	}
+	cr->line_to(x2w(vx[binOffset]),y2h(vy[binOffset]));
+	cr->set_dash(dash_on, 0);
+	cr->stroke();
+	cr->move_to(x2w(vx[binOffset]),y2h(vy[binOffset]));
+	for (int i = binOffset+1; i < NumberOfBins; i++) {
 		// draw a line between points i and i-1
 		cr->line_to(x2w(vx[i]),y2h(vy[i]));
 	}
+	cr->set_dash(dash_off, 0);
 	cr->stroke();
 	
 	
