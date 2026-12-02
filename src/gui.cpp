@@ -131,10 +131,24 @@ Window::Window() :
 		this->on_draw_event(cr, width, height);
 	};
 	DrawingArea_event.set_name("main_event_display");
-	HPaned_eventViewer.set_end_child(Grid_waveforms);
+	auto HBox_waveform_view = Gtk::make_managed<Gtk::Box>(Gtk::Orientation::VERTICAL,10);
+	HPaned_eventViewer.set_end_child(*HBox_waveform_view);
+		// button
+	HBox_waveform_view->append(Button_waveform_view);
+	auto HBox_button_next_waveform_view = Gtk::make_managed<Gtk::Box>(Gtk::Orientation::HORIZONTAL,15);
+	// HBox_button_next_waveform_view->set_hexpand(false);
+	// HBox_button_next_waveform_view->set_vexpand(false);
+	Button_waveform_view.set_child(*HBox_button_next_waveform_view);
+	HBox_button_next_waveform_view->set_halign(Gtk::Align::CENTER);
+	HBox_button_next_waveform_view->append(*Gtk::make_managed<Gtk::Label>("next page") );
+	Button_waveform_view.signal_clicked().connect( sigc::mem_fun(*this, &Window::on_button_next_waveform_view_clicked) );
+		// grid
+	HBox_waveform_view->append(Grid_waveforms);
 	Grid_waveforms.set_expand(true);
 	Grid_waveforms.set_column_homogeneous(true);
 	Grid_waveforms.set_row_homogeneous(true);
+	
+
 	// Page 1
 	Book.append_page(Grid_waveformsPerLayer, "Waveforms Per Layer");
 	Grid_waveformsPerLayer.set_expand(true);
@@ -770,6 +784,12 @@ void Window::on_button_next_clicked(){
 			}, 20); // call every 10 ms
 }
 
+void Window::on_button_next_waveform_view_clicked(){
+	//seed_waveform_view += 8;
+	std::cout << "Seed for waveform view is " << seed_waveform_view << std::endl;
+	drawWaveforms();
+}
+
 void Window::on_button_pause_clicked(){
 	std::cout << "Pause ..." << std::endl;
 	is_paused = true;
@@ -1321,43 +1341,36 @@ void Window::cairo_plot_waveform(const Cairo::RefPtr<Cairo::Context>& cr, int wi
 	cr->set_dash(dash_on, 0);
 	cr->stroke();
 	cr->set_dash(dash_off, 0);
-		
-
-	// dash style
-	// std::vector<double> dashes  = {0.02*seff, 0.01*seff};
-	// cr->set_dash(dashes, 0); 
 	
 	// Display leadingEdgeTime
-	cr->set_source_rgb(0.2, 0.6, 0.2); // vert
-	cr->set_line_width(0.01*seff);
+	cr->set_source_rgba(0.0, 0.0, 1.0, 0.6);
+	cr->set_line_width(0.005*seff);
 	cr->move_to(x2w(leadingEdgeTime),0);
 	cr->line_to(x2w(leadingEdgeTime),-heff);
+	cr->set_dash(dash_on, 0);
 	cr->stroke();
+	cr->set_dash(dash_off, 0);
 
-	// Display constantFractionTime
-	// cr->set_source_rgb(1.0, 0.0, 0.0); // red
+	// // Display timeOverThreshold
+	// cr->set_source_rgb(0.0, 0.7, 0.8); // cyan
 	// cr->set_line_width(0.01*seff);
-	// cr->move_to(x2w(constantFractionTime),0);
-	// cr->line_to(x2w(constantFractionTime),-heff);
+	// cr->move_to(x2w(leadingEdgeTime), y2h(adcOffset + adcMax*amplitudeFractionCFA));
+	// cr->line_to(x2w(leadingEdgeTime + timeOverThreshold), y2h(adcOffset + adcMax*amplitudeFractionCFA));
+	// cr->line_to(x2w(leadingEdgeTime + timeOverThreshold), 0);
+	// //cr->line_to(x2w(leadingEdgeTime + timeOverThreshold), -heff);
 	// cr->stroke();
 
-	// Display timeOverThreshold
-	cr->set_source_rgb(0.0, 0.7, 0.8); // cyan
-	cr->set_line_width(0.01*seff);
-	cr->move_to(x2w(leadingEdgeTime), y2h(adcOffset + adcMax*amplitudeFractionCFA));
-	cr->line_to(x2w(leadingEdgeTime + timeOverThreshold), y2h(adcOffset + adcMax*amplitudeFractionCFA));
-	cr->line_to(x2w(leadingEdgeTime + timeOverThreshold), 0);
-	//cr->line_to(x2w(leadingEdgeTime + timeOverThreshold), -heff);
-	cr->stroke();
-
 	// Display adcMax
-	cr->set_source_rgb(0.8, 0.0, 0.8); // violet
-	cr->set_line_width(0.01*seff);
+	//cr->set_source_rgb(0.8, 0.0, 0.8); // violet
+	cr->set_source_rgba(0.0, 0.0, 1.0, 0.6);
+	cr->set_line_width(0.005*seff);
 	cr->move_to(0,y2h(adcOffset + adcMax));
 	cr->line_to(weff, y2h(adcOffset + adcMax));
 	//cr->line_to(x2w(timeMax), y2h(adcOffset + adcMax));
 	//cr->line_to(x2w(timeMax), 0);
+	cr->set_dash(dash_on, 0);
 	cr->stroke();
+	cr->set_dash(dash_off, 0);
 
 	// test
 	add_reconstituted_waveform(cr, x2w, y2h, seff, wire);
@@ -1393,12 +1406,15 @@ void Window::add_reconstituted_waveform(const Cairo::RefPtr<Cairo::Context>& cr,
 	// Find the minimum prior the maximum
 	int binMin = binMax;
 	double smin = smax;
-	for (int i = binMax; i >= binOffsetInf; i--) {
+	for (int i = binMax-1; i >= binOffsetInf; i--) {
 		if (samples[i] < smin) {
 			smin = samples[i];
 			binMin = i;
 		}
 	}
+
+	std::vector<double> fitColor = {1.0, 0.0, 0.0, 0.6};
+	std::vector<double> sigColor = {0.2, 0.6, 0.2, 0.6};
 
 	// Fit the minimun
 	double adcMin = samples[binMin];
@@ -1414,7 +1430,7 @@ void Window::add_reconstituted_waveform(const Cairo::RefPtr<Cairo::Context>& cr,
 
 		// Draw points
 		for (int i = 0; i < 3; i++){
-			cr->set_source_rgba(1.0, 0.0, 0.0, 0.6);
+			cr->set_source_rgba(fitColor[0], fitColor[1], fitColor[2], fitColor[3]);
 			cr->arc(x2w(xx[i]), y2h(yy[i]) , 0.01*seff, 0, 2*M_PI);
 			cr->fill();
 		}
@@ -1428,7 +1444,7 @@ void Window::add_reconstituted_waveform(const Cairo::RefPtr<Cairo::Context>& cr,
 			px[i] = xinf + i*(xsup-xinf)/Npts;
 			py[i] = A*px[i]*px[i] + B*px[i] + C;
 		} 
-		cr->set_source_rgba(1.0, 0.0, 0.0, 0.6);
+		cr->set_source_rgba(fitColor[0], fitColor[1], fitColor[2], fitColor[3]);
 		cr->set_line_width(0.005*seff);
 		cr->move_to(x2w(px[0]),y2h(py[0]));
 		for (int i = 1; i <= Npts; i++) {
@@ -1436,18 +1452,43 @@ void Window::add_reconstituted_waveform(const Cairo::RefPtr<Cairo::Context>& cr,
 		}
 		cr->stroke();
 	} else {
-		cr->set_source_rgba(1.0, 0.0, 0.0, 0.6);
+		cr->set_source_rgba(fitColor[0], fitColor[1], fitColor[2], fitColor[3]);
 		cr->arc(x2w(timeMin), y2h(adcMin) , 0.01*seff, 0, 2*M_PI);
 		cr->fill();
 	}
 
+
+	// Remove baseline
+	std::vector<double> samplesCorr(NumberOfBins);
+	for (int i = 0; i < NumberOfBins; i++) {
+		double ti = times[i];
+		if (ti < timeMin) {
+			samplesCorr[i] = 0;
+		} else {
+			double value = samples[i] - adcMin;
+			samplesCorr[i] = value > 0 ? value : 0;
+		}
+	}
+
+	// Draw new signal
+	{
+		cr->set_source_rgba(sigColor[0], sigColor[1], sigColor[2], sigColor[3]);
+		cr->set_line_width(0.01*seff);
+		cr->move_to(x2w(times[0]),(samplesCorr[0]));
+		for (int i = 1; i < NumberOfBins; i++) {
+			cr->line_to(x2w(times[i]),y2h(samplesCorr[i]));
+		}
+		cr->stroke();
+	}
+
+
 	// Fit the maximun
-	double adcMax = samples[binMax];
+	double adcMax = samplesCorr[binMax];
 	double timeMax = times[binMax];
 	if (binMax > 0 && binMax < binOffsetSup-1) {
 		double A, B, C, xpeak, ypeak;
 		std::vector<double> xx = {times[binMax-1], times[binMax], times[binMax+1]};
-		std::vector<double> yy = {samples[binMax-1], samples[binMax], samples[binMax+1]};
+		std::vector<double> yy = {samplesCorr[binMax-1], samplesCorr[binMax], samplesCorr[binMax+1]};
 		fitParabolic(xx, yy, A, B, C, xpeak, ypeak);
 		// update
 		adcMax = ypeak;
@@ -1455,7 +1496,7 @@ void Window::add_reconstituted_waveform(const Cairo::RefPtr<Cairo::Context>& cr,
 		
 		// Draw points
 		for (int i = 0; i < 3; i++){
-			cr->set_source_rgba(1.0, 0.0, 0.0, 0.6);
+			cr->set_source_rgba(fitColor[0], fitColor[1], fitColor[2], fitColor[3]);
 			cr->arc(x2w(xx[i]), y2h(yy[i]) , 0.01*seff, 0, 2*M_PI);
 			cr->fill();
 		}
@@ -1469,7 +1510,7 @@ void Window::add_reconstituted_waveform(const Cairo::RefPtr<Cairo::Context>& cr,
 			px[i] = xinf + i*(xsup-xinf)/Npts;
 			py[i] = A*px[i]*px[i] + B*px[i] + C;
 		} 
-		cr->set_source_rgba(1.0, 0.0, 0.0, 0.6);
+		cr->set_source_rgba(fitColor[0], fitColor[1], fitColor[2], fitColor[3]);
 		cr->set_line_width(0.005*seff);
 		cr->move_to(x2w(px[0]),y2h(py[0]));
 		for (int i = 1; i <= Npts; i++) {
@@ -1477,10 +1518,35 @@ void Window::add_reconstituted_waveform(const Cairo::RefPtr<Cairo::Context>& cr,
 		}
 		cr->stroke();
 	} else {
-		cr->set_source_rgba(1.0, 0.0, 0.0, 0.6);
+		cr->set_source_rgba(fitColor[0], fitColor[1], fitColor[2], fitColor[3]);
 		cr->arc(x2w(timeMax), y2h(adcMax) , 0.01*seff, 0, 2*M_PI);
 		cr->fill();
 	}
+
+	// Find time at half amplitude
+	double threshold = 0.5*adcMax;
+	double leadingEdgeTime = -999;
+	for (int i = 0; i < binMax; i++) {
+		if (samplesCorr[i] < threshold && samplesCorr[i+1] > threshold) {
+			double slope = (samplesCorr[i+1] - samplesCorr[i])/(times[i+1]-times[i]);
+			// threshold = slope*(t-ti) + ADC_i
+			// ==> t = ti + (threshold-ADC_i)/slope;
+			leadingEdgeTime = times[i] + (threshold-samplesCorr[i])/slope;
+			break;
+		}
+	}
+
+	// Display leadingEdgeTime
+	if (wire->pulse.get_wfType() == 1) return;
+	std::vector<double> dash_on = {0.02*seff, 0.02*seff};
+	std::vector<double> dash_off = {};
+	cr->set_source_rgba(sigColor[0], sigColor[1], sigColor[2], 1.0);
+	cr->set_line_width(0.005*seff);
+	cr->move_to(x2w(leadingEdgeTime),0);
+	cr->line_to(x2w(leadingEdgeTime),-seff);
+	cr->set_dash(dash_on, 0);
+	cr->stroke();
+	cr->set_dash(dash_off, 0);
 
 	// // compute derivative
 	// std::vector<double> vx(NumberOfBins), vy(NumberOfBins);
@@ -1696,6 +1762,7 @@ bool Window::dataEventAction() {
 		// loop over hits
 		clearAhdcData();
 		ListOfAdc.clear();
+		seed_waveform_view = 0;
         //ntracks = trackBank.getRows();
 
 		// load CCDB
@@ -1838,40 +1905,40 @@ bool Window::dataEventAction() {
 
 void Window::drawWaveforms() {
 	Grid_waveforms.remove_column(2);
-        Grid_waveforms.remove_column(1);
+    Grid_waveforms.remove_column(1);
+	
 	int num = 0;
-	int row = 0;
-	int col = 0;
-	std::vector<double> bins;
-	for (int i = 0; i < NumberOfBins; i++) {
-		bins.push_back(1.0*i);
-	}
-	for (int s = 0; s < ahdc->GetNumberOfSectors(); s++) {
-		for (int sl = 0; sl < ahdc->GetSector(s)->GetNumberOfSuperLayers(); sl++){
-			for (int l = 0; l < ahdc->GetSector(s)->GetSuperLayer(sl)->GetNumberOfLayers(); l++){
-				for (int w = 0; w < ahdc->GetSector(s)->GetSuperLayer(sl)->GetLayer(l)->GetNumberOfWires(); w++){
-					AhdcWire* wire = ahdc->GetSector(s)->GetSuperLayer(sl)->GetLayer(l)->GetWire(w);
-					double adcMax            = wire->pulse.get_adcMax();
-					if (adcMax > 0) {
-						if (num >= 10) {break;}
-						if (wire->pulse.is_masked()) continue;
-                        std::vector<double> samples = wire->pulse.get_samples();
-						// 0 or 1
-						col = (num % 2) + 1;
- 						row = (num / 2) + 1;
-						char buffer[50];
-						sprintf(buffer, "L%d W%d", 10*(sl+1) + (l+1), w+1);
-						auto area = Gtk::make_managed<Gtk::DrawingArea>();
-						area->set_draw_func([this, wire, buffer] (const Cairo::RefPtr<Cairo::Context>& cr, int width, int height) {
-											cairo_plot_waveform(cr, width, height, wire, buffer);
-									      } );
-						Grid_waveforms.attach(*area, col, row);
-						num++;
-					}
-				}
-			}
+    for (int k = 0; k < 576 && num < 8; k++) {
+		int index = (seed_waveform_view + k) % 576;
+		int sector, layer, component;
+		wire2slc(index, sector, layer, component);
+		int s  = sector - 1;
+		int sl = (layer / 10) - 1;
+		int l  = (layer % 10) - 1;
+		int w  = component - 1;
+
+		AhdcWire* wire = ahdc->GetSector(s)->GetSuperLayer(sl)->GetLayer(l)->GetWire(w);
+		if (wire->pulse.get_adcMax() <= 0 || wire->pulse.is_masked()) continue;
+
+		int col = (num % 2) + 1;
+		int row = (num / 2) + 1;
+
+		std::string label = "L" + std::to_string(10*(sl+1) + (l+1)) + " W" + std::to_string(w+1);
+
+		auto area = Gtk::make_managed<Gtk::DrawingArea>();
+		area->set_hexpand(true);
+		area->set_vexpand(true);
+		area->set_content_width(200);
+		area->set_content_height(120);
+		area->set_draw_func([this, wire, label](const Cairo::RefPtr<Cairo::Context>& cr, int width, int height) {
+			cairo_plot_waveform(cr, width, height, wire, label.c_str());
+		});
+		Grid_waveforms.attach(*area, col, row);
+		if (num == 7) {
+			seed_waveform_view = index+1;
 		}
-	}
+		num++;		
+    }
 }
 
 void Window::drawWaveformsPerLayer() {
@@ -3019,6 +3086,52 @@ int Window::layer2number(int digit) {
 	} else {
 		return -1; // not a layer
 	}
+}
+
+/**
+ * @brief Convert wire number (number from 0 to 575) to (sector,layer,component) ids
+ * 
+ * This is the invert operation of  @link slc2wire(int, int, int) @endlink 
+ * 
+ * @param wire wire number between 0 and  576 (excluded)
+ * @param sector sector (always 1 for the AHDC)
+ * @param layer is actually (superlayerId*10 + layerId)
+ * @param component component id
+ */
+void Window::wire2slc(int wire, int & sector, int & layer, int & component) {
+        sector = 1;
+        if (wire < 47) {
+            layer = 11;
+            component = wire + 1;
+        }
+        else if ((47 <= wire) && (wire < 47 + 56)) {
+            layer = 21;
+            component = wire - 47 + 1;
+        }
+        else if ((47 + 56 <= wire) && (wire < 47 + 56 + 56)) {
+            layer = 22;
+            component = wire - 47 - 56 + 1;
+        }
+        else if ((47 + 56 + 56 <= wire) && (wire < 47 + 56 + 56 + 72)) {
+            layer = 31;
+            component = wire - 47 - 56 - 56 + 1;
+        }
+        else if ((47 + 56 + 56 + 72 <= wire) && (wire < 47 + 56 + 56 + 72 + 72)) {
+            layer = 32;
+            component = wire - 47 - 56 - 56 - 72 + 1;
+        }
+        else if ((47 + 56 + 56 + 72 + 72 <= wire) && (wire < 47 + 56 + 56 + 72 + 72 + 87)) {
+            layer = 41;
+            component = wire - 47 - 56 - 56 - 72 - 72 + 1;
+        }
+        else if ((47 + 56 + 56 + 72 + 72 + 87 <= wire) && (wire < 47 + 56 + 56 + 72 + 72 + 87 + 87)) {
+            layer = 42;
+            component = wire - 47 - 56 - 56 - 72 - 72 - 87 + 1;
+        }
+        else { // ((47 + 56 + 56 + 72 + 72 + 87 + 87 <= wire) && (wire < 47 + 56 + 56 + 72 + 72 + 87 + 87 + 99)) {
+            layer = 51;
+            component = wire - 47 - 56 - 56 - 72 - 72 - 87 - 87 + 1;
+        }
 }
 
 void Window::Get_HV_sector(int sector, int layer, int component, int & crate, int & slot, int & channel, int & hv, int & sub_hv) {

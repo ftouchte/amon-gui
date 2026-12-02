@@ -65,6 +65,9 @@ protected :
 	Gtk::Box HBox_info;
 	Gtk::Label Label_info;
 	Gtk::Label Label_header;
+
+	Gtk::Button Button_waveform_view;
+	int seed_waveform_view = 0;
 	
 	/******************  FOOTER/Settings button  ***************
 	 * *********************************************************/
@@ -195,6 +198,7 @@ public :
 	void on_button_settings_clicked();
 	void on_button_prev_clicked();
 	void on_button_next_clicked();
+	void on_button_next_waveform_view_clicked();
 	void on_button_pause_clicked();
 	void on_button_run_clicked();
 	void on_button_hipo4_clicked();
@@ -219,6 +223,7 @@ public :
 	void cairo_plot_waveform_derivative(const Cairo::RefPtr<Cairo::Context>& cr, int width, int height, AhdcWire* wire, std::string annotation);
 	void on_draw_3Dview(const Cairo::RefPtr<Cairo::Context>& cr, int width, int height);
 	int layer2number(int digit);
+	void wire2slc(int wire, int & sector, int & layer, int & component);
 	void Get_HV_sector(int sector, int layer, int component, int & crate, int & slot, int & channel, int & hv, int & sub_hv);
 	std::vector<double> linear_regression(const std::vector<double> & x, const std::vector<double> & y);
 	void add_scale_item(Gtk::Box* parent, std::string name, 
