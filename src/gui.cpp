@@ -1370,53 +1370,162 @@ void Window::add_reconstituted_waveform(const Cairo::RefPtr<Cairo::Context>& cr,
 		return ;
 	}
 
+	// Limits
 	int binOffsetInf = wire->pulse.get_binOffsetInf();
 	int binOffsetSup = wire->pulse.get_binOffsetSup();
 
-	// compute derivative
-	std::vector<double> vx(NumberOfBins), vy(NumberOfBins);
+	// time axis
+	std::vector<double> times(NumberOfBins);
 	for (int i = 0; i < NumberOfBins; i++){
-		vx[i] = samplingTime*i;
-		if (i >= binOffsetInf && i <= binOffsetSup-2) {
-			vy[i] = (samples[i+1]-samples[i])/samplingTime;
-		} else {
-			vy[i] = 0;
+		times[i] = samplingTime*i;
+	}
+
+	// Find the maximun
+	int binMax = 0;
+	double smax = 0;
+	for (int i = 0; i < NumberOfBins; i++) {
+		if (samples[i] > smax) {
+			smax = samples[i];
+			binMax = i;
 		}
 	}
 
-	// catch the moment the signal starts to grow
-	int binIncrease = 0;
-	for (int i = 0; i < NumberOfBins; i++){ 
-		if (vy[i] > 0) {
-			binIncrease = i;
-			break;
+	// Find the minimum prior the maximum
+	int binMin = binMax;
+	double smin = smax;
+	for (int i = binMax; i >= binOffsetInf; i--) {
+		if (samples[i] < smin) {
+			smin = samples[i];
+			binMin = i;
 		}
 	}
 
-	// overwrite the previous bin at 0
-	for (int i = 0; i < binIncrease; i++) {
-		vy[i] = 0;
-	}
+	// Fit the minimun
+	double adcMin = samples[binMin];
+	double timeMin = times[binMin];
+	if (binMin > binOffsetInf && binMin < NumberOfBins-1) {
+		double A, B, C, xpeak, ypeak;
+		std::vector<double> xx = {times[binMin-1], times[binMin], times[binMin+1]};
+		std::vector<double> yy = {samples[binMin-1], samples[binMin], samples[binMin+1]};
+		fitParabolic(xx, yy, A, B, C, xpeak, ypeak);
+		// update
+		adcMin = ypeak;
+		timeMin = xpeak;
 
-	// reconstitute the signal
-	double integral = 0;
-	std::vector<double> wf(NumberOfBins);
-	for (int i = 0; i < NumberOfBins; i ++) {
-		if (i > 0) {
-			integral += (vy[i-1] + vy[i])*(vx[i]-vx[i-1])/2;
-			wf[i] = integral;
-		} else {
-			wf[i] = 0;
+		// Draw points
+		for (int i = 0; i < 3; i++){
+			cr->set_source_rgba(1.0, 0.0, 0.0, 0.6);
+			cr->arc(x2w(xx[i]), y2h(yy[i]) , 0.01*seff, 0, 2*M_PI);
+			cr->fill();
 		}
+		// Draw fit
+		int Npts = 100;
+		double xdelta = 100;
+		double xinf = xpeak - xdelta;
+		double xsup = xpeak + xdelta;
+		std::vector<double> px(Npts+1), py(Npts+1);
+		for (int i = 0; i <= Npts; i++) {
+			px[i] = xinf + i*(xsup-xinf)/Npts;
+			py[i] = A*px[i]*px[i] + B*px[i] + C;
+		} 
+		cr->set_source_rgba(1.0, 0.0, 0.0, 0.6);
+		cr->set_line_width(0.005*seff);
+		cr->move_to(x2w(px[0]),y2h(py[0]));
+		for (int i = 1; i <= Npts; i++) {
+			cr->line_to(x2w(px[i]),y2h(py[i]));
+		}
+		cr->stroke();
+	} else {
+		cr->set_source_rgba(1.0, 0.0, 0.0, 0.6);
+		cr->arc(x2w(timeMin), y2h(adcMin) , 0.01*seff, 0, 2*M_PI);
+		cr->fill();
 	}
 
-	cr->set_source_rgba(1.0, 0.0, 0.0, 0.6);
-	cr->set_line_width(0.01*seff);
-	cr->move_to(vx[0], wf[0]);
-	for (int i = 1; i < NumberOfBins; i++) {
-		cr->line_to(x2w(vx[i]),y2h(wf[i]));
+	// Fit the maximun
+	double adcMax = samples[binMax];
+	double timeMax = times[binMax];
+	if (binMax > 0 && binMax < binOffsetSup-1) {
+		double A, B, C, xpeak, ypeak;
+		std::vector<double> xx = {times[binMax-1], times[binMax], times[binMax+1]};
+		std::vector<double> yy = {samples[binMax-1], samples[binMax], samples[binMax+1]};
+		fitParabolic(xx, yy, A, B, C, xpeak, ypeak);
+		// update
+		adcMax = ypeak;
+		timeMax = xpeak;
+		
+		// Draw points
+		for (int i = 0; i < 3; i++){
+			cr->set_source_rgba(1.0, 0.0, 0.0, 0.6);
+			cr->arc(x2w(xx[i]), y2h(yy[i]) , 0.01*seff, 0, 2*M_PI);
+			cr->fill();
+		}
+		// Draw fit
+		int Npts = 100;
+		double xdelta = 100;
+		double xinf = xpeak - xdelta;
+		double xsup = xpeak + xdelta;
+		std::vector<double> px(Npts+1), py(Npts+1);
+		for (int i = 0; i <= Npts; i++) {
+			px[i] = xinf + i*(xsup-xinf)/Npts;
+			py[i] = A*px[i]*px[i] + B*px[i] + C;
+		} 
+		cr->set_source_rgba(1.0, 0.0, 0.0, 0.6);
+		cr->set_line_width(0.005*seff);
+		cr->move_to(x2w(px[0]),y2h(py[0]));
+		for (int i = 1; i <= Npts; i++) {
+			cr->line_to(x2w(px[i]),y2h(py[i]));
+		}
+		cr->stroke();
+	} else {
+		cr->set_source_rgba(1.0, 0.0, 0.0, 0.6);
+		cr->arc(x2w(timeMax), y2h(adcMax) , 0.01*seff, 0, 2*M_PI);
+		cr->fill();
 	}
-	cr->stroke();
+
+	// // compute derivative
+	// std::vector<double> vx(NumberOfBins), vy(NumberOfBins);
+	// for (int i = 0; i < NumberOfBins; i++){
+	// 	vx[i] = samplingTime*i;
+	// 	if (i >= binOffsetInf && i <= binOffsetSup-2) {
+	// 		vy[i] = (samples[i+1]-samples[i])/samplingTime;
+	// 	} else {
+	// 		vy[i] = 0;
+	// 	}
+	// }
+
+	// // catch the moment the signal starts to grow
+	// int binIncrease = 0;
+	// for (int i = 0; i < NumberOfBins; i++){ 
+	// 	if (vy[i] > 0) {
+	// 		binIncrease = i;
+	// 		break;
+	// 	}
+	// }
+
+	// // overwrite the previous bin at 0
+	// for (int i = 0; i < binIncrease; i++) {
+	// 	vy[i] = 0;
+	// }
+
+	// // reconstitute the signal
+	// double integral = 0;
+	// std::vector<double> wf(NumberOfBins);
+	// for (int i = 0; i < NumberOfBins; i ++) {
+	// 	if (i > 0) {
+	// 		integral += (vy[i-1] + vy[i])*(vx[i]-vx[i-1])/2;
+	// 		wf[i] = integral;
+	// 	} else {
+	// 		wf[i] = 0;
+	// 	}
+	// }
+
+	// cr->set_source_rgba(1.0, 0.0, 0.0, 0.6);
+	// cr->set_line_width(0.01*seff);
+	// cr->move_to(vx[0], wf[0]);
+	// for (int i = 1; i < NumberOfBins; i++) {
+	// 	cr->line_to(x2w(vx[i]),y2h(wf[i]));
+	// }
+	// cr->stroke();
 
 }
 
@@ -1507,6 +1616,9 @@ void Window::cairo_plot_waveform_derivative(const Cairo::RefPtr<Cairo::Context>&
 		fitParabolic(xx, yy, A, B, C, xpeak, ypeak);
 
 		printf("A : %lf, B : %lf, C : %lf, xp : %lf, yp : %lf\n", A, B, C, xpeak, ypeak);
+		char buffer[200];
+		sprintf(buffer, "time based on the slope = %.*lf", 2, xpeak); 
+		canvas.draw_title(cr, buffer);
 
 		for (int i = 0; i < 3; i++){
 			cr->set_source_rgba(1.0, 0.0, 0.0, 0.6);
