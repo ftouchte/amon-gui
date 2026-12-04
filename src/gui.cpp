@@ -750,15 +750,35 @@ void Window::on_button_settings_clicked(){
 	Window_settings->show();
 }
 
+// inspired by button next
 void Window::on_button_prev_clicked(){
 	std::cout << "Process prev event ..." << std::endl;
 	// update icons
-	//img_next.set("../img/icon_prev_off.png"); img_prev.queue_draw();
-	//img_next.set("../img/icon_next_off.png"); img_next.queue_draw();
-	//img_pause.set("../img/icon_pause_off.png"); img_pause.queue_draw();
-	//img_run.set("../img/icon_run_off.png"); img_run.queue_draw();
-	//img_hipo4.set("../img/icon_file_off.png"); img_hipo4.queue_draw();
-	//img_reset.set("../img/icon_reset_off.png"); img_reset.queue_draw();
+	if (hipo_nEvent <= 1) {
+		img_prev.set("../img/icon_prev_off.png"); img_prev.queue_draw();
+		return;
+	} else {
+		img_prev.set("../img/icon_prev_on.png"); img_prev.queue_draw();
+	}
+	img_next.set("../img/icon_next_on.png"); img_next.queue_draw();
+	img_pause.set("../img/icon_pause_on.png"); img_pause.queue_draw();
+	img_run.set("../img/icon_run_on.png"); img_run.queue_draw();
+	img_hipo4.set("../img/icon_file_off.png"); img_hipo4.queue_draw();
+	img_reset.set("../img/icon_reset_on.png"); img_reset.queue_draw();
+
+	if (filename.size() == 0) {
+		return;
+	}
+
+	Glib::signal_timeout().connect([this] () -> bool {
+				if (is_paused) {return false;}
+				if (this->dataEventAction(--hipo_nEvent)) {
+					if (nWF == 0) {return true;} // continue the timeout
+					else {return false;} // stop the timeout
+				}
+				else {return false;} // stop the timeout
+			}, 20); // call every 10 ms
+
 }
 
 void Window::on_button_next_clicked(){
@@ -766,7 +786,9 @@ void Window::on_button_next_clicked(){
 	is_paused = false;
 	is_reset = false;
 	// update icons
-	img_next.set("../img/icon_prev_off.png"); img_prev.queue_draw();
+	if (hipo_nEvent > 1) {
+		img_prev.set("../img/icon_prev_on.png"); img_prev.queue_draw();
+	}
 	img_next.set("../img/icon_next_on.png"); img_next.queue_draw();
 	img_pause.set("../img/icon_pause_on.png"); img_pause.queue_draw();
 	img_run.set("../img/icon_run_on.png"); img_run.queue_draw();
@@ -811,7 +833,9 @@ void Window::on_button_run_clicked(){
 	is_paused = false;
 	is_reset = false;
 	// update icons
-	img_prev.set("../img/icon_prev_off.png"); img_prev.queue_draw();
+	if (hipo_nEvent > 1) {
+		img_prev.set("../img/icon_prev_on.png"); img_prev.queue_draw();
+	}
 	img_next.set("../img/icon_next_on.png"); img_next.queue_draw();
 	img_pause.set("../img/icon_pause_on.png"); img_pause.queue_draw();
 	img_run.set("../img/icon_run_on.png"); img_run.queue_draw();
