@@ -787,7 +787,7 @@ void Window::on_button_next_clicked(){
 void Window::on_button_next_waveform_view_clicked(){
 	//seed_waveform_view += 8;
 	std::cout << "Seed for waveform view is " << seed_waveform_view << std::endl;
-	drawWaveforms();
+	drawWaveforms(true);
 }
 
 void Window::on_button_pause_clicked(){
@@ -1903,7 +1903,7 @@ bool Window::dataEventAction() {
 	else {return false;}
 }
 
-void Window::drawWaveforms() {
+void Window::drawWaveforms(bool button_next_waveform_view_clicked) {
 	Grid_waveforms.remove_column(2);
     Grid_waveforms.remove_column(1);
 	
@@ -1934,7 +1934,7 @@ void Window::drawWaveforms() {
 			cairo_plot_waveform(cr, width, height, wire, label.c_str());
 		});
 		Grid_waveforms.attach(*area, col, row);
-		if (num == 7) {
+		if (num == 7 && button_next_waveform_view_clicked) {
 			seed_waveform_view = index+1;
 		}
 		num++;		

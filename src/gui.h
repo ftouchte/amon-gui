@@ -180,7 +180,7 @@ public :
 	~Window();
 
 	bool dataEventAction();
-	void drawWaveforms();
+	void drawWaveforms(bool button_next_waveform_view_clicked = false);
 	void drawWaveformsPerLayer();
 	void drawHistograms();
 	void drawOccupancy();
