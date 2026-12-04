@@ -39,7 +39,7 @@ void Frame::set_gamma(double _gamma) { gamma = _gamma; update(); }
 
 void Frame::test1(double alpha, double beta, double gamma, const Cairo::RefPtr<Cairo::Context>& cr, int width, int height) {
 	fCanvas canvas(width, height, -150, 150, -150, 150);
-	int window_size = std::min(width,height);
+	//int window_size = std::min(width,height);
 	//canvas.set_top_margin(0.05*window_size);
 	//canvas.set_bottom_margin(0.20*window_size);
 	//canvas.set_left_margin(0.05*window_size);
@@ -70,11 +70,11 @@ void Frame::test1(double alpha, double beta, double gamma, const Cairo::RefPtr<C
 	int seff = canvas.get_seff();
 	int heff = canvas.get_heff();
 	int weff = canvas.get_weff();
-	double x_start = canvas.get_x_start();
-	double x_end = canvas.get_x_end();
-	double y_start = canvas.get_y_start();
-	double y_end = canvas.get_y_end();
-	int marker_size = 4;
+	// double x_start = canvas.get_x_start();
+	// double x_end = canvas.get_x_end();
+	// double y_start = canvas.get_y_start();
+	// double y_end = canvas.get_y_end();
+	// int marker_size = 4;
 
 	/*************************************************************
 	 **********************  Simu 3D view  **********************/

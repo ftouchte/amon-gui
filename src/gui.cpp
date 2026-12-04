@@ -2566,26 +2566,19 @@ void Window::updateWireStatus() {
 			for (int l = 0; l < ahdc->GetSector(s)->GetSuperLayer(sl)->GetNumberOfLayers(); l++){
 				for (int w = 0; w < ahdc->GetSector(s)->GetSuperLayer(sl)->GetLayer(l)->GetNumberOfWires(); w++){
 					AhdcWire* wire = ahdc->GetSector(s)->GetSuperLayer(sl)->GetLayer(l)->GetWire(w);
-                    double adcMax            = wire->pulse.get_adcMax();
-                    double adcOffset         = wire->pulse.get_adcOffset();
-                    double leadingEdgeTime   = wire->pulse.get_leadingEdgeTime();
-                    double timeOverThreshold = wire->pulse.get_timeOverThreshold();
-                    double timeMax           = wire->pulse.get_timeMax();
-                    int wfType = wire->pulse.get_wfType();
+                    double adc            = wire->pulse.get_adcMax();
                     int nhits = wire->pulse.get_nhits();
-					double calibratedTime = wire->pulse.get_calibratedTime();
-					std::vector<double> baseline = {wire->pulse.get_baselineConstant(), wire->pulse.get_baselineSlope()};
                     bool status = update_cut_flag(wire);
                     wire->pulse.set_status(status);
                     if (nhits > 0 && status) nWF++;
                     if ((nhits > 0) && status && is_first) {
                         is_first = false;
-                        minADC = adcMax;
-                        maxADC = adcMax;
+                        minADC = adc;
+                        maxADC = adc;
                     }
                     if (status) {
-                        if (minADC > adcMax) minADC = adcMax;
-                        if (maxADC < adcMax) maxADC = adcMax;
+                        if (minADC > adc) minADC = adc;
+                        if (maxADC < adc) maxADC = adc;
                     }
 				}
 			}
