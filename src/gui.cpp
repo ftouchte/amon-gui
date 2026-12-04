@@ -1351,24 +1351,24 @@ void Window::cairo_plot_waveform(const Cairo::RefPtr<Cairo::Context>& cr, int wi
 	// //cr->line_to(x2w(leadingEdgeTime + timeOverThreshold), -heff);
 	// cr->stroke();
 
-	// Display adcMax
-	//cr->set_source_rgb(0.8, 0.0, 0.8); // violet
-	cr->set_source_rgba(0.0, 0.0, 1.0, 0.6);
-	cr->set_line_width(0.005*seff);
-	cr->move_to(0,y2h(adcOffset + adcMax));
-	cr->line_to(weff, y2h(adcOffset + adcMax));
-	//cr->line_to(x2w(timeMax), y2h(adcOffset + adcMax));
-	//cr->line_to(x2w(timeMax), 0);
-	cr->set_dash(dash_on, 0);
-	cr->stroke();
-	cr->set_dash(dash_off, 0);
+	// // Display adcMax
+	// //cr->set_source_rgb(0.8, 0.0, 0.8); // violet
+	// cr->set_source_rgba(0.0, 0.0, 1.0, 0.6);
+	// cr->set_line_width(0.005*seff);
+	// cr->move_to(0,y2h(adcOffset + adcMax));
+	// cr->line_to(weff, y2h(adcOffset + adcMax));
+	// //cr->line_to(x2w(timeMax), y2h(adcOffset + adcMax));
+	// //cr->line_to(x2w(timeMax), 0);
+	// cr->set_dash(dash_on, 0);
+	// cr->stroke();
+	// cr->set_dash(dash_off, 0);
 
 	// test
-	add_reconstituted_waveform(cr, x2w, y2h, seff, wire);
+	add_reconstruction_details(cr, x2w, y2h, seff, wire);
 
 }
 
-void Window::add_reconstituted_waveform(const Cairo::RefPtr<Cairo::Context>& cr, std::function<int(double)> x2w, std::function<int(double)> y2h, int seff, AhdcWire* wire) {
+void Window::add_reconstruction_details(const Cairo::RefPtr<Cairo::Context>& cr, std::function<int(double)> x2w, std::function<int(double)> y2h, int seff, AhdcWire* wire) {
 	std::vector<double> samples = wire->pulse.get_samples();
 	if (NumberOfBins != (int) samples.size()) {
 		return ;
@@ -1527,17 +1527,29 @@ void Window::add_reconstituted_waveform(const Cairo::RefPtr<Cairo::Context>& cr,
 		}
 	}
 
-	// Display leadingEdgeTime
-	if (wire->pulse.get_wfType() == 1) return;
-	std::vector<double> dash_on = {0.02*seff, 0.02*seff};
-	std::vector<double> dash_off = {};
-	cr->set_source_rgba(sigColor[0], sigColor[1], sigColor[2], 1.0);
-	cr->set_line_width(0.005*seff);
-	cr->move_to(x2w(leadingEdgeTime),0);
-	cr->line_to(x2w(leadingEdgeTime),-seff);
-	cr->set_dash(dash_on, 0);
-	cr->stroke();
-	cr->set_dash(dash_off, 0);
+	
+	if (wire->pulse.get_wfType() != 1) {
+		// Display leadingEdgeTime
+		std::vector<double> dash_on = {0.02*seff, 0.02*seff};
+		std::vector<double> dash_off = {};
+		cr->set_source_rgba(sigColor[0], sigColor[1], sigColor[2], 1.0);
+		cr->set_line_width(0.005*seff);
+		cr->move_to(x2w(leadingEdgeTime),0);
+		cr->line_to(x2w(leadingEdgeTime),-seff);
+		cr->set_dash(dash_on, 0);
+		cr->stroke();
+		cr->set_dash(dash_off, 0);
+
+		// Draw effetive amplitude
+		cr->set_source_rgba(sigColor[0], sigColor[1], sigColor[2], 1.0);
+		cr->set_line_width(0.005*seff);
+		cr->move_to(x2w(0),y2h(adcMax));
+		cr->line_to(x2w(timeMax),y2h(adcMax));
+		cr->set_dash(dash_on, 0);
+		cr->stroke();
+		cr->set_dash(dash_off, 0);
+	}
+	
 
 	// // compute derivative
 	// std::vector<double> vx(NumberOfBins), vy(NumberOfBins);
