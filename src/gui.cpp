@@ -775,17 +775,7 @@ void Window::on_button_next_clicked(){
 	if (filename.size() == 0) {
 		return;
 	}
-	if (hipo_nEvent == 0) {
-		hipo_reader.open(filename.c_str());
-		hipo_reader.readDictionary(hipo_factory);
-		adcBank = hipo::bank(hipo_factory.getSchema("AHDC::adc"));
-		wfBank = hipo::bank(hipo_factory.getSchema("AHDC::wf"));
-		trackBank = hipo::bank(hipo_factory.getSchema("AHDC::kftrack"));
-		hitBank = hipo::bank(hipo_factory.getSchema("AHDC::hits"));
-		runBank = hipo::bank(hipo_factory.getSchema("RUN::config"));
-		recEventBank = hipo::bank(hipo_factory.getSchema("REC::Event"));
-		hipo_nEventMax = hipo_reader.getEntries();
-	}
+
 	Glib::signal_timeout().connect([this] () -> bool {
 				if (is_paused) {return false;}
 				if (this->dataEventAction()) {
@@ -830,17 +820,7 @@ void Window::on_button_run_clicked(){
 	if (filename.size() == 0) {
                 return;
         }
-	if (hipo_nEvent == 0) {
-		hipo_reader.open(filename.c_str());
-		hipo_reader.readDictionary(hipo_factory);
-		adcBank = hipo::bank(hipo_factory.getSchema("AHDC::adc"));
-		wfBank = hipo::bank(hipo_factory.getSchema("AHDC::wf"));
-		trackBank = hipo::bank(hipo_factory.getSchema("AHDC::kftrack"));
-		hitBank = hipo::bank(hipo_factory.getSchema("AHDC::hits"));
-		runBank = hipo::bank(hipo_factory.getSchema("RUN::config"));
-		recEventBank = hipo::bank(hipo_factory.getSchema("REC::Event"));
-		hipo_nEventMax = hipo_reader.getEntries();
-	}
+
 	Glib::signal_timeout().connect([this] () -> bool {
 				if (is_paused || is_reset) {return false;}
 				if (this->dataEventAction()) {
@@ -924,8 +904,21 @@ void Window::on_file_dialog_finish(const Glib::RefPtr<Gio::AsyncResult>& result,
 		img_run.set("../img/icon_run_on.png"); img_run.queue_draw();
 		img_hipo4.set("../img/icon_file_off.png"); img_hipo4.queue_draw();
 		img_reset.set("../img/icon_reset_off.png"); img_reset.queue_draw();
+
+		// Config hipo reader
+		hipo_reader.open(filename.c_str());
+		hipo_reader.readDictionary(hipo_factory);
+		adcBank = hipo::bank(hipo_factory.getSchema("AHDC::adc"));
+		wfBank = hipo::bank(hipo_factory.getSchema("AHDC::wf"));
+		trackBank = hipo::bank(hipo_factory.getSchema("AHDC::kftrack"));
+		hitBank = hipo::bank(hipo_factory.getSchema("AHDC::hits"));
+		runBank = hipo::bank(hipo_factory.getSchema("RUN::config"));
+		recEventBank = hipo::bank(hipo_factory.getSchema("REC::Event"));
+		hipo_nEventMax = hipo_reader.getEntries();
+
 		// label info
 		this->Label_header.set_text(TString::Format("File selected : %s", filename.c_str()).Data() );
+		Label_info.set_text(TString::Format("/%lu, Progress : %.2lf %%, Number of WF : %d ..., ntracks : %d", hipo_nEventMax, 100.0*hipo_nEvent/hipo_nEventMax, nWF, ntracks).Data());
 		Label_info.queue_draw();
 	}
 	catch (const Gtk::DialogError& err)
