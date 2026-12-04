@@ -17,7 +17,7 @@ AhdcPulse::AhdcPulse() {
 	constantFractionTime = 0;
 	calibratedTime = 0;
     wfType = 100; // non defined
-    mask = true;
+    status = false;
     nhits = 0;
 }
 
@@ -32,7 +32,7 @@ void AhdcPulse::reset() {
 	constantFractionTime = 0;
 	calibratedTime = 0;
     wfType = -1; // non defined
-    mask = true;
+    status = false;
     nhits = 0;
 	belongToATrack = false;
 }
@@ -50,7 +50,7 @@ void AhdcPulse::set_constantFractionTime(double _constantFractionTime) { constan
 void AhdcPulse::set_binOffsetInf(int _binOffsetInf) { binOffsetInf = _binOffsetInf;}
 void AhdcPulse::set_samples(std::vector<double> _samples) { samples = _samples;}
 void AhdcPulse::set_wfType(int _type) { wfType = _type;}
-void AhdcPulse::set_mask(bool _mask) { mask = _mask;}
+void AhdcPulse::set_status(bool _status) { status = _status;}
 void AhdcPulse::triggered() { nhits++;}
 void AhdcPulse::set_belong_to_a_track(bool _bool) { belongToATrack = _bool;}
 void AhdcPulse::set_str(std::string _str) {str= _str;}
@@ -69,8 +69,8 @@ double AhdcPulse::get_constantFractionTime() const {return constantFractionTime;
 int    AhdcPulse::get_binOffsetInf() const {return binOffsetInf;}
 std::vector<double> AhdcPulse::get_samples() const {return samples;}
 int AhdcPulse::get_wfType() const { return wfType;}
-bool AhdcPulse::get_mask() const { return mask;}
-bool AhdcPulse::is_masked() const { return !mask;}
+bool AhdcPulse::get_status() const { return status;}
+bool AhdcPulse::is_masked() const { return !status || nhits == 0;}
 int AhdcPulse::get_nhits() const { return nhits;}
 bool AhdcPulse::belong_to_a_track() const { return belongToATrack;}
 std::string AhdcPulse::get_str() const {return str;}

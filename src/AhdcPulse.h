@@ -27,7 +27,7 @@ class AhdcPulse {
 	double constantFractionTime;
 	int binOffsetInf; ///< prior this bin, all values are zero: they are artifacts (good bin >= Inf and < Sup)
 	int binOffsetSup; ///< starting this bin, all values are zero: they are artifacts
-    bool mask;
+    bool status;
     int nhits; // it may happen that we have several hits on this wires, in that case we should have vectors of waveforms, wfType, integral, ... TO BE DONE later
 	bool belongToATrack;
 public :
@@ -46,7 +46,7 @@ public :
 	void set_binOffsetInf(int _binOffsetInf);
 	void set_samples(std::vector<double> _samples);
 	void set_wfType(int _type);
-    void set_mask(bool _mask);
+    void set_status(bool _status);
     void triggered();
 	void set_belong_to_a_track(bool boolean);
 	void set_str(std::string _str);
@@ -65,7 +65,7 @@ public :
 	int get_binOffsetInf() const;
 	std::vector<double> get_samples() const;
     int get_wfType() const;
-    bool get_mask() const;
+    bool get_status() const;
     bool is_masked() const;
     int get_nhits() const;
 	bool belong_to_a_track() const;

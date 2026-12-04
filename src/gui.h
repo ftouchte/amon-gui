@@ -130,7 +130,6 @@ protected :
 	int nWF; ///< number of waveforms	
 	int ntracks; ///< number of tracks	
 	AhdcDetector *ahdc; ///< AHDC detector
-	std::vector<double> ListOfAdc;		///< List of adcMax
     int minADC = 0;
     int maxADC = 4095;
 	// Define variable for cut
@@ -189,8 +188,7 @@ public :
 	int getNumberOfWaveforms();
 	bool is_oscillating(std::vector<double> samples);
 	void getStats(double & MIN_ADC, double & MAX_ADC, int & MIN_OCC, int & MAX_OCC);
-    bool update_cut_flag(double adcMax, double adcOffset, double baselineConstant, double baselineSlope,
-		double leadingEdgeTime, double calibratedTime, double timeOverThreshold, double timeMax, int wfType);
+    bool update_cut_flag(AhdcWire* wire);
     void update_gui();
     void restart_histograms();
     void updateWireStatus();

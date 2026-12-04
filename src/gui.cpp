@@ -942,7 +942,6 @@ void Window::on_button_reset_clicked(){
 	hipo_nEvent = 0;
 	hipo_nEventMax = 1;
 	clearAhdcData();
-	ListOfAdc.clear();
     restart_histograms();
     update_gui();
 	// Reset occupancy
@@ -1085,14 +1084,7 @@ void Window::on_draw_event(const Cairo::RefPtr<Cairo::Context>& cr, int width, i
 	// Draw color palette
 	double zmin = minADC;
 	double zmax = maxADC;
-	/*if (ListOfAdc.size() > 0) {
-		zmin = ListOfAdc[0];
-		zmax = zmin;
-	}
-	for (double adc : ListOfAdc) {
-		zmin = (zmin < adc) ? zmin : adc;
-		zmax = (zmax > adc) ? zmax : adc;	
-	}*/
+
 	//printf("zmin : %.0lf, zmax : %.0lf\n", zmin, zmax);
 	fColorPalette Palette(2, 2);
 	cr->set_source_rgb(0.0, 0.0, 0.0);
@@ -1174,8 +1166,7 @@ void Window::on_draw_event(const Cairo::RefPtr<Cairo::Context>& cr, int width, i
 					}
 					// show activated wires
 					double adcMax            = wire->pulse.get_adcMax();
-					if (adcMax > 0) {
-						if (wire->pulse.is_masked()) continue;
+					if (!wire->pulse.is_masked()) {
 						if (zmin != zmax) {
 							int ncolors = Palette.get_ncolors();
 							double slope = (1.0*(ncolors-1))/(zmax-zmin);
@@ -1761,7 +1752,6 @@ bool Window::dataEventAction() {
 		hipo_nEvent++;
 		// loop over hits
 		clearAhdcData();
-		ListOfAdc.clear();
 		seed_waveform_view = 0;
         //ntracks = trackBank.getRows();
 
@@ -1854,8 +1844,8 @@ bool Window::dataEventAction() {
             wire->pulse.set_wfType(wfType);
 			wire->pulse.set_calibratedTime(calibratedTime);
 			wire->pulse.set_binOffsetSup(binOffsetSup);
-            bool status = update_cut_flag(adcMax, adcOffset, baseline[0], baseline[1], leadingEdgeTime, calibratedTime, timeOverThreshold, timeMax, wfType);
-            wire->pulse.set_mask(status);
+            bool status = update_cut_flag(wire);
+            wire->pulse.set_status(status);
             if (status) {
 					hist1d_adcMax.fill(adcMax);
 					hist1d_leadingEdgeTime.fill(leadingEdgeTime);
@@ -1866,7 +1856,6 @@ bool Window::dataEventAction() {
 					hist2d_occupancy.fill(component, layer2number(layer));
                     // ????
                     wire->occ += 1;
-                    ListOfAdc.push_back(adcMax);
                     nWF++;
 			}
 		}
@@ -1918,7 +1907,7 @@ void Window::drawWaveforms(bool button_next_waveform_view_clicked) {
 		int w  = component - 1;
 
 		AhdcWire* wire = ahdc->GetSector(s)->GetSuperLayer(sl)->GetLayer(l)->GetWire(w);
-		if (wire->pulse.get_adcMax() <= 0 || wire->pulse.is_masked()) continue;
+		if (wire->pulse.is_masked()) continue;
 
 		int col = (num % 2) + 1;
 		int row = (num / 2) + 1;
@@ -1955,9 +1944,8 @@ void Window::drawWaveformsPerLayer() {
 				int nhits = 0;
 				for (int w = 0; w < layer->GetNumberOfWires(); w++){
 					AhdcWire* wire = layer->GetWire(w);
-					double adcMax  = wire->pulse.get_adcMax();
-					if (adcMax > 0) {
-                        if (wire->pulse.is_masked()) continue;
+					//double adcMax  = wire->pulse.get_adcMax();
+					if (!wire->pulse.is_masked()) {
 						nhits++;
 						std::vector<double> samples = wire->pulse.get_samples();
 						for (int i = 0; i < NumberOfBins; i++) {
@@ -2003,9 +1991,8 @@ void Window::drawWaveformsPerLayer() {
 					int nth = 0;
 					for (int w = 0; w < layer->GetNumberOfWires(); w++){
 						AhdcWire* wire = layer->GetWire(w);
-						double adcMax  = wire->pulse.get_adcMax();
-						if (adcMax > 0) {
-                            if (wire->pulse.is_masked()) continue;
+						//double adcMax  = wire->pulse.get_adcMax();
+						if (!wire->pulse.is_masked()) {
 							std::vector<double> samples = wire->pulse.get_samples();
 							double r1 = 0.0, g1 = 0.0, b1 = 1.0;
 							double r2 = 0.0, g2 = 1.0, b2 = 0.0;
@@ -2588,8 +2575,8 @@ void Window::updateWireStatus() {
                     int nhits = wire->pulse.get_nhits();
 					double calibratedTime = wire->pulse.get_calibratedTime();
 					std::vector<double> baseline = {wire->pulse.get_baselineConstant(), wire->pulse.get_baselineSlope()};
-                    bool status = update_cut_flag(adcMax, adcOffset, baseline[0], baseline[1],leadingEdgeTime, calibratedTime, timeOverThreshold, timeMax, wfType);
-                    wire->pulse.set_mask(status);
+                    bool status = update_cut_flag(wire);
+                    wire->pulse.set_status(status);
                     if (nhits > 0 && status) nWF++;
                     if ((nhits > 0) && status && is_first) {
                         is_first = false;
@@ -3175,8 +3162,11 @@ void Window::Get_HV_sector(int sector, int layer, int component, int & crate, in
 	}
 }
 
-bool Window::update_cut_flag(double adcMax, double adcOffset, double baselineConstant, double baselineSlope, double leadingEdgeTime, double calibratedTime, double timeOverThreshold, double timeMax, int wfType) {
+// bool Window::update_cut_flag(double adcMax, double adcOffset, double baselineConstant, double baselineSlope, double leadingEdgeTime, double calibratedTime, double timeOverThreshold, double timeMax, int wfType) {
+bool Window::update_cut_flag(AhdcWire* wire) {
     bool flag = false; 
+	AhdcPulse& p = wire->pulse;
+	int wfType = p.get_wfType();
     // flag = true means that the wire should be shown
     // wfType cuts : have priority
     if (flag_apply_wfType_cuts) {
@@ -3197,6 +3187,14 @@ bool Window::update_cut_flag(double adcMax, double adcOffset, double baselineCon
     }
     // raw cuts
     if (flag_apply_raw_cuts) {
+		double adcMax = p.get_adcMax();
+		double adcOffset = p.get_adcOffset();
+		double baselineConstant = p.get_baselineConstant();
+		double baselineSlope = p.get_baselineSlope();
+		double leadingEdgeTime = p.get_leadingEdgeTime();
+		double calibratedTime = p.get_calibratedTime();
+		double timeOverThreshold = p.get_timeOverThreshold();
+		double timeMax = p.get_timeMax();
         if ((adcMax < 0) || (adcOffset < 0) || (leadingEdgeTime < 0) || (timeOverThreshold < 0) || (timeMax < 0)) {return false;}
         flag = flag && 
                 (adcMax >= cut_amplitude_min) && 
