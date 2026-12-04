@@ -1364,11 +1364,11 @@ void Window::cairo_plot_waveform(const Cairo::RefPtr<Cairo::Context>& cr, int wi
 	// cr->set_dash(dash_off, 0);
 
 	// test
-	add_reconstruction_details(cr, x2w, y2h, seff, wire);
+	add_reconstruction_details(cr, x2w, y2h, seff, heff, wire);
 
 }
 
-void Window::add_reconstruction_details(const Cairo::RefPtr<Cairo::Context>& cr, std::function<int(double)> x2w, std::function<int(double)> y2h, int seff, AhdcWire* wire) {
+void Window::add_reconstruction_details(const Cairo::RefPtr<Cairo::Context>& cr, std::function<int(double)> x2w, std::function<int(double)> y2h, int seff, int heff, AhdcWire* wire) {
 	std::vector<double> samples = wire->pulse.get_samples();
 	if (NumberOfBins != (int) samples.size()) {
 		return ;
@@ -1535,19 +1535,19 @@ void Window::add_reconstruction_details(const Cairo::RefPtr<Cairo::Context>& cr,
 		cr->set_source_rgba(sigColor[0], sigColor[1], sigColor[2], 1.0);
 		cr->set_line_width(0.005*seff);
 		cr->move_to(x2w(leadingEdgeTime),0);
-		cr->line_to(x2w(leadingEdgeTime),-seff);
+		cr->line_to(x2w(leadingEdgeTime),-heff);
 		cr->set_dash(dash_on, 0);
 		cr->stroke();
 		cr->set_dash(dash_off, 0);
 
-		// Draw effetive amplitude
-		cr->set_source_rgba(sigColor[0], sigColor[1], sigColor[2], 1.0);
-		cr->set_line_width(0.005*seff);
-		cr->move_to(x2w(0),y2h(adcMax));
-		cr->line_to(x2w(timeMax),y2h(adcMax));
-		cr->set_dash(dash_on, 0);
-		cr->stroke();
-		cr->set_dash(dash_off, 0);
+		// // Draw effetive amplitude
+		// cr->set_source_rgba(sigColor[0], sigColor[1], sigColor[2], 1.0);
+		// cr->set_line_width(0.005*seff);
+		// cr->move_to(x2w(0),y2h(adcMax));
+		// cr->line_to(x2w(timeMax),y2h(adcMax));
+		// cr->set_dash(dash_on, 0);
+		// cr->stroke();
+		// cr->set_dash(dash_off, 0);
 	}
 	
 

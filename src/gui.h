@@ -229,7 +229,7 @@ public :
 		Gtk::Scale & scale_max, Glib::RefPtr<Gtk::Adjustment> adjustment_max, double & val_max);
 	void fitParabolic(const std::vector<double> & x, const std::vector<double> & y, double & A, double & B, double & C, double & xpeak, double & ypeak);
 	void show_signal_samples(AhdcWire* wire, int layer, int component);
-	void add_reconstruction_details(const Cairo::RefPtr<Cairo::Context>& cr, std::function<int(double)> x2w, std::function<int(double)> y2h, int seff, AhdcWire* wire);
+	void add_reconstruction_details(const Cairo::RefPtr<Cairo::Context>& cr, std::function<int(double)> x2w, std::function<int(double)> y2h, int seff, int heff, AhdcWire* wire);
 	
 };
 
