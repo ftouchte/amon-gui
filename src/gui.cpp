@@ -308,6 +308,17 @@ Window::Window() :
                 update_gui();
 			});
 	
+
+	auto HBox_entry_event_number = Gtk::make_managed<Gtk::Box>(Gtk::Orientation::HORIZONTAL,10);
+	HBox_footer.append(*HBox_entry_event_number);
+	HBox_entry_event_number->append(*Gtk::make_managed<Gtk::Label>("Event number : "));
+	HBox_entry_event_number->append(Entry_event_number);
+	Entry_event_number.set_text("0");
+	Entry_event_number.set_max_length(5);
+	//Entry_event_number.set_width_chars(5);
+	Entry_event_number.set_max_width_chars(5);
+	Entry_event_number.select_region(0, Entry_event_number.get_text_length());
+
 	// middle
 	HBox_footer.append(HBox_info);
 	HBox_info.set_hexpand(true);
@@ -3228,7 +3239,12 @@ bool Window::update_cut_flag(AhdcWire* wire) {
 
 void Window::update_gui() {
     updateWireStatus();
-	Label_info.set_text(TString::Format("Progress : %.2lf %%, Event number : %lu/%lu, Number of WF : %d ..., ntracks : %d", 100.0*hipo_nEvent/hipo_nEventMax, hipo_nEvent, hipo_nEventMax, nWF, ntracks).Data());
+
+	char text[50];
+	sprintf(text, "%ld", hipo_nEvent);
+	Entry_event_number.set_text(text);
+	Label_info.set_text(TString::Format("/%lu, Progress : %.2lf %%, Number of WF : %d ..., ntracks : %d", hipo_nEventMax, 100.0*hipo_nEvent/hipo_nEventMax, nWF, ntracks).Data());
+
     int tab_number = Book.get_current_page();
     if      (tab_number == 0) {
         DrawingArea_event.queue_draw();

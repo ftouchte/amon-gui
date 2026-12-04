@@ -65,6 +65,7 @@ protected :
 	Gtk::Box HBox_info;
 	Gtk::Label Label_info;
 	Gtk::Label Label_header;
+	Gtk::Entry Entry_event_number;
 
 	Gtk::Button Button_waveform_view;
 	int seed_waveform_view = 0;
