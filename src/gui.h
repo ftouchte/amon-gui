@@ -179,7 +179,7 @@ public :
 	Window();
 	~Window();
 
-	bool dataEventAction();
+	bool dataEventAction(int event_number = -99);
 	void drawWaveforms(bool button_next_waveform_view_clicked = false);
 	void drawWaveformsPerLayer();
 	void drawHistograms();
@@ -231,6 +231,7 @@ public :
 	void fitParabolic(const std::vector<double> & x, const std::vector<double> & y, double & A, double & B, double & C, double & xpeak, double & ypeak);
 	void show_signal_samples(AhdcWire* wire, int layer, int component);
 	void add_reconstruction_details(const Cairo::RefPtr<Cairo::Context>& cr, std::function<int(double)> x2w, std::function<int(double)> y2h, int seff, int heff, AhdcWire* wire);
+	void on_entry_event_number_activate();
 	
 };
 

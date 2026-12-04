@@ -318,6 +318,7 @@ Window::Window() :
 	//Entry_event_number.set_width_chars(5);
 	Entry_event_number.set_max_width_chars(5);
 	Entry_event_number.select_region(0, Entry_event_number.get_text_length());
+	Entry_event_number.signal_activate().connect(sigc::mem_fun(*this, &Window::on_entry_event_number_activate));
 
 	// middle
 	HBox_footer.append(HBox_info);
@@ -1762,9 +1763,18 @@ void Window::show_signal_samples(AhdcWire* wire, int layer, int component) {
 	window->show();
 }
 
-bool Window::dataEventAction() {
-	// hipo4
-	if (hipo_reader.next()) {
+bool Window::dataEventAction(int event_number) {
+
+	// advance with the button next or run : do not provide an argument
+	if (event_number < 0) {
+		if (!hipo_reader.next()) return false;
+	} else {
+		if (!hipo_reader.gotoEvent(event_number-1)) return false; // numerotation start at 0
+	}
+	//////////////
+	// Routine
+	//////////////
+	{
 		hipo_reader.read(hipo_event);
 		hipo_event.getStructure(adcBank);
 		hipo_event.getStructure(wfBank);
@@ -1772,7 +1782,11 @@ bool Window::dataEventAction() {
 		hipo_event.getStructure(hitBank);
 		hipo_event.getStructure(recEventBank);
 		hipo_event.getStructure(runBank);
-		hipo_nEvent++;
+		if (event_number < 0) {
+			hipo_nEvent++;
+		} else {
+			hipo_nEvent = event_number;
+		}
 		// loop over hits
 		clearAhdcData();
 		seed_waveform_view = 0;
@@ -1912,7 +1926,7 @@ bool Window::dataEventAction() {
         update_gui();
 		return true;
 	}
-	else {return false;}
+
 }
 
 void Window::drawWaveforms(bool button_next_waveform_view_clicked) {
@@ -3389,6 +3403,14 @@ std::vector<double> Window::linear_regression(const std::vector<double> & x, con
 
     return b;
 }
+
+
+void Window::on_entry_event_number_activate() {
+	std::string entry = Entry_event_number.get_text();
+	int integer = std::atoi(entry.c_str());
+	dataEventAction(integer);
+}
+
 
 /** Main function */
 int main (int argc, char * argv[]) {
