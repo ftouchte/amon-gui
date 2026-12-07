@@ -803,7 +803,7 @@ void Window::on_button_next_clicked(){
 	Glib::signal_timeout().connect([this] () -> bool {
 				if (is_paused) {return false;}
 				if (this->dataEventAction()) {
-					if (nWF == 0 || ntracks == 0) {return true;} // continue the timeout
+					if (nWF == 0) {return true;} // continue the timeout
 					else {return false;} // stop the timeout
 				}
 				else {return false;} // stop the timeout
@@ -1929,7 +1929,7 @@ bool Window::dataEventAction(int event_number) {
 			//if (nhits < 7 || chi2 < 0 || chi2 > 4) continue;
 			int trackid = trackBank.getInt("trackid", t);
 			
-			if (!this->hasAHitOnAllSuperlayers(trackid, hitBank)) continue;
+			//if (!this->hasAHitOnAllSuperlayers(trackid, hitBank)) continue;
 			ntracks++;
 			//this->hasAHitOnAlllayers(trackid, hitBank);
 			for (int h = 0; h < hitBank.getRows(); h++) {
