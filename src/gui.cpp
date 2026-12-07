@@ -20,6 +20,8 @@
 #include <cstdio>
 #include <cstdlib>
 #include <ctime>
+#include <set>
+#include <unordered_set>
 
 #include "TString.h"
 #include "TCanvas.h"
@@ -801,7 +803,7 @@ void Window::on_button_next_clicked(){
 	Glib::signal_timeout().connect([this] () -> bool {
 				if (is_paused) {return false;}
 				if (this->dataEventAction()) {
-					if (nWF == 0) {return true;} // continue the timeout
+					if (nWF == 0 || ntracks == 0) {return true;} // continue the timeout
 					else {return false;} // stop the timeout
 				}
 				else {return false;} // stop the timeout
@@ -1922,11 +1924,14 @@ bool Window::dataEventAction(int event_number) {
 		// Look at hits belonging to reconstructed tracks
 		ntracks = 0;
 		for (int t = 0; t < trackBank.getRows(); t++) {
-			int nhits = trackBank.getInt("n_hits", t);
-			double chi2 = trackBank.getFloat("chi2", t);
-			if (nhits < 7 || chi2 < 0 || chi2 > 4) continue;
+			//int nhits = trackBank.getInt("n_hits", t);
+			//double chi2 = trackBank.getFloat("chi2", t);
+			//if (nhits < 7 || chi2 < 0 || chi2 > 4) continue;
 			int trackid = trackBank.getInt("trackid", t);
+			
+			if (!this->hasAHitOnAllSuperlayers(trackid, hitBank)) continue;
 			ntracks++;
+			//this->hasAHitOnAlllayers(trackid, hitBank);
 			for (int h = 0; h < hitBank.getRows(); h++) {
 				if (hitBank.getInt("trackid", h) == trackid) {
 					int col = hitBank.getShort("id", h) - 1;
@@ -3426,6 +3431,56 @@ void Window::on_entry_event_number_activate() {
 	std::string entry = Entry_event_number.get_text();
 	int integer = std::atoi(entry.c_str());
 	dataEventAction(integer);
+}
+
+bool Window::hasAHitOnAlllayers(int trackid, hipo::bank hitBank) {
+    using USet = std::unordered_set<long long>;
+    USet listOfLayers;
+	std::cout << "Layer triggered : ";
+    for (int i = 0; i < hitBank.getRows(); i ++) {
+        if (hitBank.getInt("trackid", i) == trackid) {
+            int layer = 10*hitBank.getByte("superlayer", i) + hitBank.getByte("layer", i);
+            listOfLayers.insert(layer);
+			std::cout << layer << " ";
+        }
+    }
+	std::cout << std::endl;
+    USet allLayers = {11, 21, 22, 31, 32, 41, 42, 51};
+    USet r;
+	std::cout << "r : ";
+    for (auto x : allLayers) {
+        if (listOfLayers.count(x)) {
+            r.insert(x);
+			std::cout << x << " ";
+        }
+    }
+	std::cout << " (size : "<< r.size() << ")" << std::endl;
+    return r.size() == 8;
+}
+
+bool Window::hasAHitOnAllSuperlayers(int trackid, hipo::bank hitBank) {
+    using USet = std::unordered_set<long long>;
+    USet listOfSLayers;
+	std::cout << "Super Layer triggered : ";
+    for (int i = 0; i < hitBank.getRows(); i ++) {
+        if (hitBank.getInt("trackid", i) == trackid) {
+            int slayer = hitBank.getByte("superlayer", i);
+            listOfSLayers.insert(slayer);
+			std::cout << slayer << " ";
+        }
+    }
+	std::cout << std::endl;
+    USet allLayers = {1, 2, 3, 4, 5};
+    USet r;
+	std::cout << "r : ";
+    for (auto x : allLayers) {
+        if (listOfSLayers.count(x)) {
+            r.insert(x);
+			std::cout << x << " ";
+        }
+    }
+	std::cout << " (size : "<< r.size() << ")" << std::endl;
+    return r.size() == 5;
 }
 
 

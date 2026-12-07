@@ -232,6 +232,8 @@ public :
 	void show_signal_samples(AhdcWire* wire, int layer, int component);
 	void add_reconstruction_details(const Cairo::RefPtr<Cairo::Context>& cr, std::function<int(double)> x2w, std::function<int(double)> y2h, int seff, int heff, AhdcWire* wire);
 	void on_entry_event_number_activate();
+	bool hasAHitOnAlllayers(int trackid, hipo::bank hitBank);
+	bool hasAHitOnAllSuperlayers(int trackid, hipo::bank hitBank);
 	
 };
 
