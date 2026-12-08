@@ -426,6 +426,20 @@ void Window::add_scale_item(Gtk::Box* parent, std::string name,
 //Glib::RefPtr<Gtk::Adjustment> Window::Adjustment_cut_adcOffset_min
 }
 
+void Window::add_check_button(Gtk::Box* parent, std::string name, Gtk::CheckButton & button, bool & flag) {
+	auto box = Gtk::make_managed<Gtk::Box>(Gtk::Orientation::HORIZONTAL,10);
+	auto label = Gtk::make_managed<Gtk::Label>();
+	label->set_markup(name.c_str());
+	parent->append(*box);
+	box->append(*label);
+	box->append(button);
+	button.signal_toggled().connect([this, &button , &flag, name] () -> void {
+				flag = button.get_active();
+                update_gui();
+                printf("flag %s : %s\n", name.c_str(), flag ? "ON" : "OFF");
+			});
+}
+
 void Window::on_button_settings_clicked(){
 	std::cout << "Open settings tab ..." << std::endl;
 
@@ -441,10 +455,34 @@ void Window::on_button_settings_clicked(){
 	auto HBox_CheckButton_apply_wfType_cuts = Gtk::make_managed<Gtk::Box>(Gtk::Orientation::HORIZONTAL,10);
 	auto HBox_CheckButton_apply_raw_cuts = Gtk::make_managed<Gtk::Box>(Gtk::Orientation::HORIZONTAL,10);
 	auto HBox_CheckButton_wfTypes = Gtk::make_managed<Gtk::Box>(Gtk::Orientation::HORIZONTAL,10);
+	HBox_CheckButton_wfTypes->set_halign(Gtk::Align::CENTER);
 	// Window for settings
 	Window_settings->set_title("Settings");
 	Window_settings->set_default_size(800,300);
 	Window_settings->set_child(*VBox_settings);
+
+	// --- More filtering tools
+	auto Label_more = Gtk::make_managed<Gtk::Label>();
+    Label_more->set_markup("<span foreground='red'> <b> Event filtering (use button: next)</b> </span>");
+	Label_more->set_margin_top(10);
+	VBox_settings->append(*Label_more);
+	auto HBox_more = Gtk::make_managed<Gtk::Box>(Gtk::Orientation::HORIZONTAL, 10);
+	HBox_more->set_halign(Gtk::Align::CENTER);
+	HBox_more->set_margin_top(10);
+	HBox_more->set_margin_start(10);
+	HBox_more->set_margin_bottom(10);
+	VBox_settings->append(*HBox_more);
+	//auto VBox_more_col1 = Gtk::make_managed<Gtk::Box>(Gtk::Orientation::VERTICAL, 10);
+	//auto VBox_more_col2 = Gtk::make_managed<Gtk::Box>(Gtk::Orientation::VERTICAL, 10);
+	// HBox_more->append(*VBox_more_col1);
+	// HBox_more->append(*Gtk::make_managed<Gtk::Separator>());
+	// HBox_more->append(*VBox_more_col2);
+
+	add_check_button(HBox_more, "Event with tracks", CheckButton_event_with_tracks, flag_wfType_event_with_tracks);
+	add_check_button(HBox_more, "Hits in all layers", CheckButton_hits_in_all_layers, flag_wfType_event_hits_in_all_layers);
+	add_check_button(HBox_more, "Hits in all superlayers", CheckButton_hits_in_all_superlayers, flag_wfType_event_hits_in_all_superlayers);
+
+
 	// A lot of CheckButton(s)
 	VBox_settings->append(*HBox_CheckButton_apply_wfType_cuts);
 	HBox_CheckButton_apply_wfType_cuts->set_halign(Gtk::Align::CENTER);
@@ -549,6 +587,7 @@ void Window::on_button_settings_clicked(){
     CheckButton_apply_raw_cuts.set_active(false);
 
 	auto HBox_raw_cuts = Gtk::make_managed<Gtk::Box>(Gtk::Orientation::HORIZONTAL, 10);
+	HBox_raw_cuts->set_margin_bottom(10);
 	auto VBox_raw_cuts_col1 = Gtk::make_managed<Gtk::Box>(Gtk::Orientation::VERTICAL, 10);
 	auto VBox_raw_cuts_col2 = Gtk::make_managed<Gtk::Box>(Gtk::Orientation::VERTICAL, 10);
 	VBox_settings->append(*HBox_raw_cuts);
@@ -593,22 +632,7 @@ void Window::on_button_settings_clicked(){
 	// leadingEdgeTime
 	add_scale_item(VBox_raw_cuts_col2, "<b> baseline slope </b>",
 		Scale_cut_leadingEdgeTime_min, Adjustment_cut_leadingEdgeTime_min, cut_leadingEdgeTime_min, 
-		Scale_cut_leadingEdgeTime_max, Adjustment_cut_leadingEdgeTime_max, cut_leadingEdgeTime_max);
-
-	
-	// // More filtering tools
-	// auto Label_more = Gtk::make_managed<Gtk::Label>();
-    // Label_more->set_markup("<span foreground='red'> <b> More filtering tools (yes/no) </b> </span>");
-	// auto HBox_more = Gtk::make_managed<Gtk::Box>(Gtk::Orientation::HORIZONTAL, 10);
-	// auto VBox_more_col1 = Gtk::make_managed<Gtk::Box>(Gtk::Orientation::VERTICAL, 10);
-	// auto VBox_more_col2 = Gtk::make_managed<Gtk::Box>(Gtk::Orientation::VERTICAL, 10);
-	// VBox_settings->append(*HBox_raw_cuts);
-	// HBox_more->append(*VBox_more_col1);
-	// HBox_more->append(*Gtk::make_managed<Gtk::Separator>());
-	// HBox_more->append(*VBox_more_col2);
-
-	
-	
+		Scale_cut_leadingEdgeTime_max, Adjustment_cut_leadingEdgeTime_max, cut_leadingEdgeTime_max);	
 
     // display window	
     Window_settings->present();
@@ -665,7 +689,7 @@ void Window::on_button_next_clicked(){
 	Glib::signal_timeout().connect([this] () -> bool {
 				if (is_paused) {return false;}
 				if (this->dataEventAction()) {
-					if (nWF == 0 || ntracks == 0) {return true;} // continue the timeout
+					if (nWF == 0 || (flag_wfType_event_with_tracks && ntracks == 0)) {return true;} // continue the timeout
 					else {return false;} // stop the timeout
 				}
 				else {return false;} // stop the timeout
@@ -1784,23 +1808,20 @@ bool Window::dataEventAction(int event_number) {
                     nWF++;
 			}
 		}
-		// if (nWF > 0) {
-		// 	trackBank.show();
-		// 	hitBank.show();
-		// 	adcBank.show();
-		// }
 
 		// Look at hits belonging to reconstructed tracks
 		ntracks = 0;
+		//if (flag_wfType_event_with_tracks && trackBank.getRows() == 0) return true;
 		for (int t = 0; t < trackBank.getRows(); t++) {
 			//int nhits = trackBank.getInt("n_hits", t);
 			//double chi2 = trackBank.getFloat("chi2", t);
 			//if (nhits < 7 || chi2 < 0 || chi2 > 4) continue;
 			int trackid = trackBank.getInt("trackid", t);
 			
-			if (!this->hasAHitOnAlllayers(trackid, hitBank)) continue;
+			if (flag_wfType_event_with_tracks && flag_wfType_event_hits_in_all_layers && !this->hasAHitOnAlllayers(trackid, hitBank)) continue;
+			if (flag_wfType_event_with_tracks && flag_wfType_event_hits_in_all_superlayers && !this->hasAHitOnAllSuperlayers(trackid, hitBank)) continue;
+			
 			ntracks++;
-			//this->hasAHitOnAlllayers(trackid, hitBank);
 			for (int h = 0; h < hitBank.getRows(); h++) {
 				if (hitBank.getInt("trackid", h) == trackid) {
 					int col = hitBank.getShort("id", h) - 1;

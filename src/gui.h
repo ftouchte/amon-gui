@@ -109,6 +109,10 @@ protected :
 	Gtk::CheckButton CheckButton_wfType_5; 
 	Gtk::CheckButton CheckButton_wfType_6;
 
+	Gtk::CheckButton CheckButton_event_with_tracks;
+	Gtk::CheckButton CheckButton_hits_in_all_layers;
+	Gtk::CheckButton CheckButton_hits_in_all_superlayers;
+
 	Gtk::Window* Window_settings = nullptr;
 	Gtk::Window* Window_zpos = nullptr;
 
@@ -162,6 +166,9 @@ protected :
 	bool flag_wfType_4 = false;
 	bool flag_wfType_5 = false;
 	bool flag_wfType_6 = false;
+	bool flag_wfType_event_with_tracks = false;
+	bool flag_wfType_event_hits_in_all_layers = false;
+	bool flag_wfType_event_hits_in_all_superlayers = false;
 	double zpos = -188.0; ///< define in which z we should look at for AHDC (x,y) view
 	int HV_SECTOR = -1;
 	Gtk::TextView TextView_occupancy;
@@ -237,6 +244,7 @@ public :
 	void on_entry_event_number_activate();
 	bool hasAHitOnAlllayers(int trackid, hipo::bank hitBank);
 	bool hasAHitOnAllSuperlayers(int trackid, hipo::bank hitBank);
+	void add_check_button(Gtk::Box* parent, std::string name, Gtk::CheckButton & button, bool & flag);
 	
 };
 
