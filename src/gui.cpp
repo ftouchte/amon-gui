@@ -316,9 +316,9 @@ Window::Window() :
 	HBox_entry_event_number->append(*Gtk::make_managed<Gtk::Label>("Event number : "));
 	HBox_entry_event_number->append(Entry_event_number);
 	Entry_event_number.set_text("0");
-	Entry_event_number.set_max_length(5);
-	//Entry_event_number.set_width_chars(5);
-	Entry_event_number.set_max_width_chars(5);
+	Entry_event_number.set_max_length(6);
+	//Entry_event_number.set_width_chars(6);
+	Entry_event_number.set_max_width_chars(6);
 	Entry_event_number.select_region(0, Entry_event_number.get_text_length());
 	Entry_event_number.signal_activate().connect(sigc::mem_fun(*this, &Window::on_entry_event_number_activate));
 
@@ -3278,6 +3278,7 @@ std::vector<double> Window::linear_regression(const std::vector<double> & x, con
 
 
 void Window::on_entry_event_number_activate() {
+	if (filename == "") return;
 	std::string entry = Entry_event_number.get_text();
 	int integer = std::atoi(entry.c_str());
 	dataEventAction(integer);
