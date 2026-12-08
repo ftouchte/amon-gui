@@ -242,7 +242,7 @@ public :
 	void show_signal_debug_information(AhdcWire* wire, int layer, int component);
 	void add_reconstruction_details(const Cairo::RefPtr<Cairo::Context>& cr, std::function<int(double)> x2w, std::function<int(double)> y2h, int seff, int heff, AhdcWire* wire);
 	void on_entry_event_number_activate();
-	bool hasAHitOnAlllayers(int trackid, hipo::bank hitBank);
+	bool hasAHitOnAllLayers(int trackid, hipo::bank hitBank);
 	bool hasAHitOnAllSuperlayers(int trackid, hipo::bank hitBank);
 	void add_check_button(Gtk::Box* parent, std::string name, Gtk::CheckButton & button, bool & flag);
 	void show_bank_content();

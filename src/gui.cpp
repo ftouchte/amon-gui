@@ -1820,7 +1820,7 @@ bool Window::dataEventAction(int event_number) {
 			//if (nhits < 7 || chi2 < 0 || chi2 > 4) continue;
 			int trackid = trackBank.getInt("trackid", t);
 			
-			if (flag_wfType_event_with_tracks && flag_wfType_event_hits_in_all_layers && !this->hasAHitOnAlllayers(trackid, hitBank)) continue;
+			if (flag_wfType_event_with_tracks && flag_wfType_event_hits_in_all_layers && !this->hasAHitOnAllLayers(trackid, hitBank)) continue;
 			if (flag_wfType_event_with_tracks && flag_wfType_event_hits_in_all_superlayers && !this->hasAHitOnAllSuperlayers(trackid, hitBank)) continue;
 			
 			ntracks++;
@@ -3385,53 +3385,53 @@ void Window::on_entry_event_number_activate() {
 	dataEventAction(integer);
 }
 
-bool Window::hasAHitOnAlllayers(int trackid, hipo::bank hitBank) {
+bool Window::hasAHitOnAllLayers(int trackid, hipo::bank hitBank) {
     using USet = std::unordered_set<long long>;
     USet listOfLayers;
-	std::cout << "Layer triggered : ";
+	//std::cout << "Layer triggered : ";
     for (int i = 0; i < hitBank.getRows(); i ++) {
         if (hitBank.getInt("trackid", i) == trackid) {
             int layer = 10*hitBank.getByte("superlayer", i) + hitBank.getByte("layer", i);
             listOfLayers.insert(layer);
-			std::cout << layer << " ";
+			//std::cout << layer << " ";
         }
     }
 	std::cout << std::endl;
     USet allLayers = {11, 21, 22, 31, 32, 41, 42, 51};
     USet r;
-	std::cout << "r : ";
+	//std::cout << "r : ";
     for (auto x : allLayers) {
         if (listOfLayers.count(x)) {
             r.insert(x);
-			std::cout << x << " ";
+			//std::cout << x << " ";
         }
     }
-	std::cout << " (size : "<< r.size() << ")" << std::endl;
+	//std::cout << " (size : "<< r.size() << ")" << std::endl;
     return r.size() == 8;
 }
 
 bool Window::hasAHitOnAllSuperlayers(int trackid, hipo::bank hitBank) {
     using USet = std::unordered_set<long long>;
     USet listOfSLayers;
-	std::cout << "Super Layer triggered : ";
+	//std::cout << "Super Layer triggered : ";
     for (int i = 0; i < hitBank.getRows(); i ++) {
         if (hitBank.getInt("trackid", i) == trackid) {
             int slayer = hitBank.getByte("superlayer", i);
             listOfSLayers.insert(slayer);
-			std::cout << slayer << " ";
+			//std::cout << slayer << " ";
         }
     }
-	std::cout << std::endl;
+	//std::cout << std::endl;
     USet allLayers = {1, 2, 3, 4, 5};
     USet r;
-	std::cout << "r : ";
+	//std::cout << "r : ";
     for (auto x : allLayers) {
         if (listOfSLayers.count(x)) {
             r.insert(x);
-			std::cout << x << " ";
+			//std::cout << x << " ";
         }
     }
-	std::cout << " (size : "<< r.size() << ")" << std::endl;
+	//std::cout << " (size : "<< r.size() << ")" << std::endl;
     return r.size() == 5;
 }
 
