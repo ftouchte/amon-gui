@@ -95,7 +95,7 @@ Window::Window() :
         hist1d_leadingEdgeTime("leadingEdgeTime", 100, 0.0, samplingTime*(NumberOfBins-1)),
         hist1d_timeOverThreshold("timeOverThreshold", 100, 0.0, samplingTime*(NumberOfBins-1)),
         hist1d_timeMax("timeMax", 100, 0.0, samplingTime*(NumberOfBins-1)),
-	hist1d_adcOffset("adcOffset (s1+s2+s3+s4)/4", 100, 0.0, 1000),
+	hist1d_adcOffset("adcOffset", 100, 0.0, 1000),
         hist1d_calibratedTime("calibratedTime", 100, 0.0, 1000),
         hist2d_occupancy("occupancy", 99, 1.0, 100.0, 8, 1.0, 9.0)
 {
@@ -428,8 +428,15 @@ void Window::add_scale_item(Gtk::Box* parent, std::string name,
 
 void Window::on_button_settings_clicked(){
 	std::cout << "Open settings tab ..." << std::endl;
+
+	// Already built: just show it again
+	if (Window_settings) {
+		Window_settings->present();
+		return;
+	}
 	// Initialization
-	auto Window_settings = Gtk::make_managed<Gtk::Window>();
+	Window_settings = Gtk::make_managed<Gtk::Window>();
+	Window_settings->set_hide_on_close(true);
 	auto VBox_settings = Gtk::make_managed<Gtk::Box>(Gtk::Orientation::VERTICAL);
 	auto HBox_Scale_amplitude_min = Gtk::make_managed<Gtk::Box>(Gtk::Orientation::HORIZONTAL,10);
 	auto HBox_Scale_amplitude_max = Gtk::make_managed<Gtk::Box>(Gtk::Orientation::HORIZONTAL,10);
@@ -749,7 +756,7 @@ void Window::on_button_settings_clicked(){
 				this->cut_timeMax_max = val;
                 update_gui();
 			});
-	Window_settings->show();
+	Window_settings->present();
 }
 
 // inspired by button next
@@ -803,7 +810,7 @@ void Window::on_button_next_clicked(){
 	Glib::signal_timeout().connect([this] () -> bool {
 				if (is_paused) {return false;}
 				if (this->dataEventAction()) {
-					if (nWF == 0) {return true;} // continue the timeout
+					if (nWF == 0 || ntracks == 0) {return true;} // continue the timeout
 					else {return false;} // stop the timeout
 				}
 				else {return false;} // stop the timeout
@@ -858,7 +865,14 @@ void Window::on_button_run_clicked(){
 }
 
 void Window::on_button_zpos_clicked(){
-	auto Window_zpos = Gtk::make_managed<Gtk::Window>();
+	
+	if (Window_zpos) {
+		Window_zpos->present();
+		return;
+	}
+
+	Window_zpos = Gtk::make_managed<Gtk::Window>();
+	Window_zpos->set_hide_on_close(true);
 	auto HBox_zpos = Gtk::make_managed<Gtk::Box>(Gtk::Orientation::HORIZONTAL,10);
 	HBox_zpos->set_margin(10);
 	Window_zpos->set_title("zpos");
@@ -870,7 +884,7 @@ void Window::on_button_zpos_clicked(){
 	Scale_zpos.set_draw_value();
 	Scale_zpos.set_digits(0);
 	Adjustment_zpos->signal_value_changed().connect(sigc::mem_fun(*this, &Window::on_zpos_value_changed));
-	Window_zpos->show();
+	Window_zpos->present();
 }
 
 void Window::on_button_hipo4_clicked(){
@@ -1929,7 +1943,7 @@ bool Window::dataEventAction(int event_number) {
 			//if (nhits < 7 || chi2 < 0 || chi2 > 4) continue;
 			int trackid = trackBank.getInt("trackid", t);
 			
-			//if (!this->hasAHitOnAllSuperlayers(trackid, hitBank)) continue;
+			if (!this->hasAHitOnAlllayers(trackid, hitBank)) continue;
 			ntracks++;
 			//this->hasAHitOnAlllayers(trackid, hitBank);
 			for (int h = 0; h < hitBank.getRows(); h++) {

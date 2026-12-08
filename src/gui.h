@@ -109,6 +109,9 @@ protected :
 	Gtk::CheckButton CheckButton_wfType_5; 
 	Gtk::CheckButton CheckButton_wfType_6;
 
+	Gtk::Window* Window_settings = nullptr;
+	Gtk::Window* Window_zpos = nullptr;
+
 	Gtk::PopoverMenu m_MenuPopup; // wire menu
 		
 	/******************  DATA  *****************
