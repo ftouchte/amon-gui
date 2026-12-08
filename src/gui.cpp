@@ -2578,12 +2578,16 @@ void Window::on_secondary_button_clicked (int n_press, double x, double y, std::
 
 		//Get the menu:
 		auto gmenu = m_refBuilder->get_object<Gio::Menu>("menu-examplepopup");
-		if(!gmenu)
+		if(!gmenu) {
 			g_warning("GMenu not found");
+			return;
+		}
 		
-		m_MenuPopup.set_parent(DrawingArea_event);
+		if (m_MenuPopup.get_parent() == nullptr) {
+			m_MenuPopup.set_parent(DrawingArea_event);
+			m_MenuPopup.set_has_arrow(false);
+		}
 		m_MenuPopup.set_menu_model(gmenu);
-		m_MenuPopup.set_has_arrow(false);
 
 		// Show menu
 		const Gdk::Rectangle rect(x, y, 1, 1);
