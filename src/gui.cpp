@@ -22,6 +22,8 @@
 #include <ctime>
 #include <set>
 #include <unordered_set>
+#include <sstream>
+#include <iomanip>
 
 #include "TString.h"
 #include "TCanvas.h"
@@ -1659,7 +1661,7 @@ void Window::fitParabolic(const std::vector<double> & x, const std::vector<doubl
 	}
 }
 
-void Window::show_signal_samples(AhdcWire* wire, int layer, int component) {
+void Window::show_signal_debug_information(AhdcWire* wire, int layer, int component) {
 	auto window = Gtk::make_managed<Gtk::Window>();
 	window->set_expand();
 	char title[50];
@@ -2403,7 +2405,62 @@ void Window::on_secondary_button_clicked (int n_press, double x, double y, std::
 	//draw_wire_signal(wire, layer, component);
 
 	if (wire == nullptr) {
-		ask_user_confirmation_to_save_as_pdf(name, width, height);
+		//ask_user_confirmation_to_save_as_pdf(name, width, height);
+
+		//Create actions
+		auto refActionGroup = Gio::SimpleActionGroup::create();
+		refActionGroup->add_action("show_bank_content", [this] () {show_bank_content();});
+		refActionGroup->add_action("save_as_pdf", [this, name, width, height] () {ask_user_confirmation_to_save_as_pdf(name, width, height);});
+		// ... add other actions
+
+		DrawingArea_event.insert_action_group("examplepopup", refActionGroup);
+
+		auto m_refBuilder = Gtk::Builder::create();
+
+		//Layout the actions in a menubar and toolbar:
+		Glib::ustring ui_info =
+			"<interface>"
+			"  <menu id='menu-examplepopup'>"
+			"    <section>"
+			"		<item>"
+			"        <attribute name='label' translatable='yes'>Show bank content</attribute>"
+			"        <attribute name='action'>examplepopup.show_bank_content</attribute>"
+			"      </item>"
+			"      <item>"
+			"        <attribute name='label' translatable='yes'>Save as PDF</attribute>"
+			"        <attribute name='action'>examplepopup.save_as_pdf</attribute>"
+			"      </item>"
+			"    </section>"
+			"  </menu>"
+			"</interface>";
+
+		try
+		{
+			m_refBuilder->add_from_string(ui_info);
+		}
+		catch(const Glib::Error& ex)
+		{
+			std::cerr << "building menus failed: " <<  ex.what();
+		}
+
+		//Get the menu:
+		auto gmenu = m_refBuilder->get_object<Gio::Menu>("menu-examplepopup");
+		if(!gmenu) {
+			g_warning("GMenu not found");
+			return;
+		}
+		
+		if (m_MenuPopup.get_parent() == nullptr) {
+			m_MenuPopup.set_parent(DrawingArea_event);
+			m_MenuPopup.set_has_arrow(false);
+		}
+		m_MenuPopup.set_menu_model(gmenu);
+
+		// Show menu
+		const Gdk::Rectangle rect(x, y, 1, 1);
+		m_MenuPopup.set_pointing_to(rect);
+		m_MenuPopup.popup();
+
 	} else {
 		// Inspired by : https://gitlab.gnome.org/GNOME/gtkmm-documentation/-/blob/master/examples/book/menus/popup/examplewindow.cc?ref_type=heads
 		//Create actions
@@ -2411,7 +2468,7 @@ void Window::on_secondary_button_clicked (int n_press, double x, double y, std::
 		refActionGroup->add_action("show_signal", [this, wire, layer, component] () {draw_wire_signal(wire, layer, component, "signal");});
 		refActionGroup->add_action("show_derivative", [this, wire, layer, component] () {draw_wire_signal(wire, layer, component, "derivative");});
 		refActionGroup->add_action("show_signal_and_derivative", [this, wire, layer, component] () {draw_wire_signal_and_derivative(wire, layer, component);});
-		refActionGroup->add_action("debug", [this, wire, layer, component] () {show_signal_samples(wire, layer, component);});
+		refActionGroup->add_action("debug", [this, wire, layer, component] () {show_signal_debug_information(wire, layer, component);});
 		// ... add other actions
 
 		DrawingArea_event.insert_action_group("examplepopup", refActionGroup);
@@ -3376,6 +3433,96 @@ bool Window::hasAHitOnAllSuperlayers(int trackid, hipo::bank hitBank) {
     }
 	std::cout << " (size : "<< r.size() << ")" << std::endl;
     return r.size() == 5;
+}
+
+#include "hipo4/dictionary.h"
+void Window::printHipoBankValue(std::ostringstream & out, hipo::bank & bank, hipo::schema & bankSchema, int schemaEntry, int row) {
+	/// inspired by hipo::bank::printValue(...)
+
+	using namespace hipo;
+	switch(bankSchema.getEntryType(schemaEntry)) {
+		case kByte:
+		case kShort:
+		case kInt:
+			//printf("%8d ", bank.getInt(schemaEntry, row));
+			out << std::setw(8) << bank.getInt(schemaEntry, row) << " ";
+			break;
+		case kFloat:
+			//printf("%8.5f ", bank.getFloat(schemaEntry, row));
+			out << std::setw(8) << std::setprecision(5) << bank.getFloat(schemaEntry, row) << " ";
+			break;
+		case kDouble:
+			//printf("%8.5f ", bank.getDouble(schemaEntry, row));
+			out << std::setw(8) << std::setprecision(5) << bank.getDouble(schemaEntry, row) << " ";
+			break;
+		case kLong:
+			//printf("%14ld ", bank.getLong(schemaEntry, row));
+			out << std::setw(14) << bank.getInt(schemaEntry, row) << " ";
+			break;
+	}
+}
+
+std::string Window::printHipoBankIntoString(hipo::bank & bank) {
+	/// inspired by hipo::bank::show()
+	std::ostringstream out;
+	hipo::schema & bankSchema = bank.getSchema();
+	for(int i = 0; i < bankSchema.getEntries(); i++){
+		//printf("%18s : ", bankSchema.getEntryName(i).c_str());
+		out << std::setw(18) << bankSchema.getEntryName(i) << " : ";
+		for(auto const& k : bank.getRowList()) {
+			//bank.printValue(i, k);
+			printHipoBankValue(out, bank, bankSchema, i, k);
+		}
+		out << "\n";
+			
+		printf("\n");
+	}
+	return out.str();
+}
+
+void Window::show_bank_content() {
+	auto window = Gtk::make_managed<Gtk::Window>();
+	window->set_size_request(800,500);
+	window->set_expand();
+	char title[50];
+	sprintf(title, "Terminal / evt %ld", hipo_nEvent);
+	window->set_title(title);
+	
+	auto m_TextView = Gtk::make_managed<Gtk::TextView>();
+	m_TextView->set_wrap_mode(Gtk::WrapMode::WORD);
+	m_TextView->set_monospace(true);          // police monospace
+    m_TextView->set_editable(false);          // optionnel : lecture seule
+    m_TextView->set_cursor_visible(false);    // optionnel
+    m_TextView->add_css_class("terminal");    // pour le style ci-dessous
+	window->set_child(*m_TextView);
+
+	// Couleurs du terminal Ubuntu
+    auto css = Gtk::CssProvider::create();
+    css->load_from_data(
+        "textview.terminal, textview.terminal text {"
+        "  background-color: #300A24;"   // aubergine Ubuntu
+        "  color: #FFFFFF;"
+        "}");
+    Gtk::StyleContext::add_provider_for_display(
+        Gdk::Display::get_default(), css,
+        GTK_STYLE_PROVIDER_PRIORITY_APPLICATION);
+
+	auto m_refTextBuffer = Gtk::TextBuffer::create();
+	
+	// bank contents
+	std::string track_bank_str = printHipoBankIntoString(trackBank);
+	std::string hit_bank_str = printHipoBankIntoString(hitBank);
+	std::string out = "### AHDC::kftrack\n";
+	out += track_bank_str;
+	out += "\n\n";
+	out += "### AHDC::hits\n";
+	out += hit_bank_str;
+	out += "\n\n";
+	
+	
+	m_refTextBuffer->set_text(out.c_str());
+	m_TextView->set_buffer(m_refTextBuffer);
+	window->show();
 }
 
 

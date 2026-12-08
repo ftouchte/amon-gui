@@ -239,12 +239,15 @@ public :
 		Gtk::Scale & scale_min, Glib::RefPtr<Gtk::Adjustment> adjustment_min, double & val_min,
 		Gtk::Scale & scale_max, Glib::RefPtr<Gtk::Adjustment> adjustment_max, double & val_max);
 	void fitParabolic(const std::vector<double> & x, const std::vector<double> & y, double & A, double & B, double & C, double & xpeak, double & ypeak);
-	void show_signal_samples(AhdcWire* wire, int layer, int component);
+	void show_signal_debug_information(AhdcWire* wire, int layer, int component);
 	void add_reconstruction_details(const Cairo::RefPtr<Cairo::Context>& cr, std::function<int(double)> x2w, std::function<int(double)> y2h, int seff, int heff, AhdcWire* wire);
 	void on_entry_event_number_activate();
 	bool hasAHitOnAlllayers(int trackid, hipo::bank hitBank);
 	bool hasAHitOnAllSuperlayers(int trackid, hipo::bank hitBank);
 	void add_check_button(Gtk::Box* parent, std::string name, Gtk::CheckButton & button, bool & flag);
+	void show_bank_content();
+	std::string printHipoBankIntoString(hipo::bank & bank);
+	void printHipoBankValue(std::ostringstream & out, hipo::bank & bank, hipo::schema & bankSchema, int schemaEntry, int row);
 	
 };
 
