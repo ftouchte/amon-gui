@@ -56,8 +56,8 @@ Window::Window() :
 	binDelayCFD(5),
 	fractionCFD(0.3),
 	// Value, lower, upper, step_increment, page_increment, page_size
-	Adjustment_amplitude_min(Gtk::Adjustment::create(0.0, 0.0, ADC_LIMIT, 1, 0.0, 0.0)),
-	Adjustment_amplitude_max(Gtk::Adjustment::create(ADC_LIMIT, 0.0, ADC_LIMIT, 1, 0.0, 0.0)),
+	Adjustment_cut_amplitude_min(Gtk::Adjustment::create(0.0, 0.0, ADC_LIMIT, 1, 0.0, 0.0)),
+	Adjustment_cut_amplitude_max(Gtk::Adjustment::create(ADC_LIMIT, 0.0, ADC_LIMIT, 1, 0.0, 0.0)),
 	Adjustment_cut_adcOffset_min(Gtk::Adjustment::create(0.0, 0.0, 1000, 1, 0.0, 0.0)),
 	Adjustment_cut_adcOffset_max(Gtk::Adjustment::create(1000, 0.0, 1000, 1, 0.0, 0.0)),
 	Adjustment_cut_baselineConstant_min(Gtk::Adjustment::create(0.0, 0.0, 1000, 1, 0.0, 0.0)),
@@ -73,8 +73,8 @@ Window::Window() :
 	Adjustment_cut_timeMax_min(Gtk::Adjustment::create(0.0, 0.0, samplingTime*(NumberOfBins-1), 1, 0.0, 0.0)),
 	Adjustment_cut_timeMax_max(Gtk::Adjustment::create(samplingTime*(NumberOfBins-1), 0.0, samplingTime*(NumberOfBins-1), 1, 0.0, 0.0)),
 	Adjustment_zpos(Gtk::Adjustment::create(-188, -188, 162.5, 1.0, 0.0, 0.0)),
-	Scale_amplitude_min(Adjustment_amplitude_min, Gtk::Orientation::HORIZONTAL),
-	Scale_amplitude_max(Adjustment_amplitude_max, Gtk::Orientation::HORIZONTAL),
+	Scale_cut_amplitude_min(Adjustment_cut_amplitude_min, Gtk::Orientation::HORIZONTAL),
+	Scale_cut_amplitude_max(Adjustment_cut_amplitude_max, Gtk::Orientation::HORIZONTAL),
 	Scale_cut_adcOffset_min(Adjustment_cut_adcOffset_min, Gtk::Orientation::HORIZONTAL),
 	Scale_cut_adcOffset_max(Adjustment_cut_adcOffset_max, Gtk::Orientation::HORIZONTAL),
 	Scale_cut_baselineConstant_min(Adjustment_cut_baselineConstant_min, Gtk::Orientation::HORIZONTAL),
@@ -561,202 +561,47 @@ void Window::on_button_settings_clicked(){
 			});
     CheckButton_apply_raw_cuts.set_active(false);
 
-	// Scale_amplitude_min
-	auto Separator4 = Gtk::make_managed<Gtk::Separator>();
-	VBox_settings->append(*Separator4);
-	auto Label0 = Gtk::make_managed<Gtk::Label>();
-	Label0->set_markup("<b> adcMax </b>");
-	VBox_settings->append(*Label0);
-	VBox_settings->append(*HBox_Scale_amplitude_min);
-	HBox_Scale_amplitude_min->set_margin_start(10);
-	HBox_Scale_amplitude_min->append(*Gtk::make_managed<Gtk::Label>("MIN"));
-	HBox_Scale_amplitude_min->append(Scale_amplitude_min);
-	Scale_amplitude_min.set_hexpand(true);
-	Scale_amplitude_min.set_draw_value();
-	Scale_amplitude_min.set_digits(0);
-	Adjustment_amplitude_min->signal_value_changed().connect([this] () -> void {
-				const double val = this->Adjustment_amplitude_min->get_value();
-				this->cut_amplitude_min = val;
-                update_gui();
-			});
-	// Scale_amplitude_max
-	VBox_settings->append(*HBox_Scale_amplitude_max);
-	HBox_Scale_amplitude_max->set_margin_start(10);
-	HBox_Scale_amplitude_max->append(*Gtk::make_managed<Gtk::Label>("MAX"));
-	HBox_Scale_amplitude_max->append(Scale_amplitude_max);
-	Scale_amplitude_max.set_hexpand(true);
-	Scale_amplitude_max.set_draw_value();
-	Scale_amplitude_max.set_digits(0);
-	Adjustment_amplitude_max->signal_value_changed().connect([this] () -> void {
-				const double val = this->Adjustment_amplitude_max->get_value();
-				this->cut_amplitude_max = val;
-                update_gui();
-			});
-	auto Separator0 = Gtk::make_managed<Gtk::Separator>();
-	VBox_settings->append(*Separator0);	
-	// Scale_cut_adcOffset_min
-	auto Label1 = Gtk::make_managed<Gtk::Label>();
-	Label1->set_markup("<b> adcOffset </b>");
-	VBox_settings->append(*Label1);
-	VBox_settings->append(*HBox_Scale_cut_adcOffset_min);
-        HBox_Scale_cut_adcOffset_min->set_margin_start(10);
-        HBox_Scale_cut_adcOffset_min->append(*Gtk::make_managed<Gtk::Label>("MIN"));
-        HBox_Scale_cut_adcOffset_min->append(Scale_cut_adcOffset_min);	
-	Scale_cut_adcOffset_min.set_hexpand(true);
-	Scale_cut_adcOffset_min.set_draw_value();
-	Scale_cut_adcOffset_min.set_digits(0);
-	Adjustment_cut_adcOffset_min->signal_value_changed().connect([this] () -> void {
-				const double val = this->Adjustment_cut_adcOffset_min->get_value();
-				this->cut_adcOffset_min = val;
-                update_gui();
-			});
-	// Scale_cut_adcOffset_max
-	VBox_settings->append(*HBox_Scale_cut_adcOffset_max);
-        HBox_Scale_cut_adcOffset_max->set_margin_start(10);
-        HBox_Scale_cut_adcOffset_max->append(*Gtk::make_managed<Gtk::Label>("MAX"));
-        HBox_Scale_cut_adcOffset_max->append(Scale_cut_adcOffset_max);
-	Scale_cut_adcOffset_max.set_hexpand(true);
-	Scale_cut_adcOffset_max.set_draw_value();
-	Scale_cut_adcOffset_max.set_digits(0);
-	Adjustment_cut_adcOffset_max->signal_value_changed().connect([this] () -> void {
-				const double val = this->Adjustment_cut_adcOffset_max->get_value();
-				this->cut_adcOffset_max = val;
-                update_gui();
-			});
+    // adcMax
+	add_scale_item(VBox_settings, "<b> amplitude </b>",
+		Scale_cut_amplitude_min, Adjustment_cut_amplitude_min, cut_amplitude_min, 
+		Scale_cut_amplitude_max, Adjustment_cut_amplitude_max, cut_amplitude_max);
 
-	// Test
+    // adcOffset
+	add_scale_item(VBox_settings, "<b> adcOffset </b>",
+		Scale_cut_adcOffset_min, Adjustment_cut_adcOffset_min, cut_adcOffset_min, 
+		Scale_cut_adcOffset_max, Adjustment_cut_adcOffset_max, cut_adcOffset_max);
+
+	// Baseline constant form the a linear interpolation using the first four samples
 	add_scale_item(VBox_settings, "<b> baseline constant </b>",
 		Scale_cut_baselineConstant_min, Adjustment_cut_baselineConstant_min, cut_baselineConstant_min, 
 		Scale_cut_baselineConstant_max, Adjustment_cut_baselineConstant_max, cut_baselineConstant_max);
+	// Baseline slope form the a linear interpolation using the first four samples
 	add_scale_item(VBox_settings, "<b> baseline slope </b>",
 		Scale_cut_baselineSlope_min, Adjustment_cut_baselineSlope_min, cut_baselineSlope_min, 
 		Scale_cut_baselineSlope_max, Adjustment_cut_baselineSlope_max, cut_baselineSlope_max);
+
+	// leadingEdgeTime
+	add_scale_item(VBox_settings, "<b> baseline slope </b>",
+		Scale_cut_leadingEdgeTime_min, Adjustment_cut_leadingEdgeTime_min, cut_leadingEdgeTime_min, 
+		Scale_cut_leadingEdgeTime_max, Adjustment_cut_leadingEdgeTime_max, cut_leadingEdgeTime_max);
 	
-	auto Separator1 = Gtk::make_managed<Gtk::Separator>();
-	VBox_settings->append(*Separator1);	
-	// Scale_cut_leadingEdgeTime_min
-	auto Label2 = Gtk::make_managed<Gtk::Label>();
-	Label2->set_markup("<b> leadingEdgeTime </b>");
-	VBox_settings->append(*Label2);
-	VBox_settings->append(*HBox_Scale_cut_leadingEdgeTime_min);
-        HBox_Scale_cut_leadingEdgeTime_min->set_margin_start(10);
-        HBox_Scale_cut_leadingEdgeTime_min->append(*Gtk::make_managed<Gtk::Label>("MIN"));
-        HBox_Scale_cut_leadingEdgeTime_min->append(Scale_cut_leadingEdgeTime_min);	
-	Scale_cut_leadingEdgeTime_min.set_hexpand(true);
-	Scale_cut_leadingEdgeTime_min.set_draw_value();
-	Scale_cut_leadingEdgeTime_min.set_digits(0);
-	Adjustment_cut_leadingEdgeTime_min->signal_value_changed().connect([this] () -> void {
-				const double val = this->Adjustment_cut_leadingEdgeTime_min->get_value();
-				this->cut_leadingEdgeTime_min = val;
-                update_gui();
-			});
-	// Scale_cut_leadingEdgeTime_max
-	VBox_settings->append(*HBox_Scale_cut_leadingEdgeTime_max);
-        HBox_Scale_cut_leadingEdgeTime_max->set_margin_start(10);
-        HBox_Scale_cut_leadingEdgeTime_max->append(*Gtk::make_managed<Gtk::Label>("MAX"));
-        HBox_Scale_cut_leadingEdgeTime_max->append(Scale_cut_leadingEdgeTime_max);
-	Scale_cut_leadingEdgeTime_max.set_hexpand(true);
-	Scale_cut_leadingEdgeTime_max.set_draw_value();
-	Scale_cut_leadingEdgeTime_max.set_digits(0);
-	Adjustment_cut_leadingEdgeTime_max->signal_value_changed().connect([this] () -> void {
-				const double val = this->Adjustment_cut_leadingEdgeTime_max->get_value();
-				this->cut_leadingEdgeTime_max = val;
-                update_gui();
-			});
-	auto Separator1bis = Gtk::make_managed<Gtk::Separator>();
-	VBox_settings->append(*Separator1bis);	
-	// Scale_cut_calibratedTime_min
-	auto Label2bis = Gtk::make_managed<Gtk::Label>();
-	Label2bis->set_markup("<b> calibratedTime </b>");
-	VBox_settings->append(*Label2bis);
-	VBox_settings->append(*HBox_Scale_cut_calibratedTime_min);
-        HBox_Scale_cut_calibratedTime_min->set_margin_start(10);
-        HBox_Scale_cut_calibratedTime_min->append(*Gtk::make_managed<Gtk::Label>("MIN"));
-        HBox_Scale_cut_calibratedTime_min->append(Scale_cut_calibratedTime_min);	
-	Scale_cut_calibratedTime_min.set_hexpand(true);
-	Scale_cut_calibratedTime_min.set_draw_value();
-	Scale_cut_calibratedTime_min.set_digits(0);
-	Adjustment_cut_calibratedTime_min->signal_value_changed().connect([this] () -> void {
-				const double val = this->Adjustment_cut_calibratedTime_min->get_value();
-				this->cut_calibratedTime_min = val;
-                update_gui();
-			});
-	// Scale_cut_calibratedTime_max
-	VBox_settings->append(*HBox_Scale_cut_calibratedTime_max);
-        HBox_Scale_cut_calibratedTime_max->set_margin_start(10);
-        HBox_Scale_cut_calibratedTime_max->append(*Gtk::make_managed<Gtk::Label>("MAX"));
-        HBox_Scale_cut_calibratedTime_max->append(Scale_cut_calibratedTime_max);
-	Scale_cut_calibratedTime_max.set_hexpand(true);
-	Scale_cut_calibratedTime_max.set_draw_value();
-	Scale_cut_calibratedTime_max.set_digits(0);
-	Adjustment_cut_calibratedTime_max->signal_value_changed().connect([this] () -> void {
-				const double val = this->Adjustment_cut_calibratedTime_max->get_value();
-				this->cut_calibratedTime_max = val;
-                update_gui();
-			});
-	auto Separator2 = Gtk::make_managed<Gtk::Separator>();
-	VBox_settings->append(*Separator2);	
-	// Scale_cut_timeOverThreshold_min
-	auto Label3 = Gtk::make_managed<Gtk::Label>();
-	Label3->set_markup("<b> timeOverThreshold </b>");
-        VBox_settings->append(*Label3);
-	VBox_settings->append(*HBox_Scale_cut_timeOverThreshold_min);
-        HBox_Scale_cut_timeOverThreshold_min->set_margin_start(10);
-        HBox_Scale_cut_timeOverThreshold_min->append(*Gtk::make_managed<Gtk::Label>("MIN"));
-        HBox_Scale_cut_timeOverThreshold_min->append(Scale_cut_timeOverThreshold_min);
-	Scale_cut_timeOverThreshold_min.set_hexpand(true);
-	Scale_cut_timeOverThreshold_min.set_draw_value();
-	Scale_cut_timeOverThreshold_min.set_digits(0);
-	Adjustment_cut_timeOverThreshold_min->signal_value_changed().connect([this] () -> void {
-				const double val = this->Adjustment_cut_timeOverThreshold_min->get_value();
-				this->cut_timeOverThreshold_min = val;
-                update_gui();
-			});
-	// Scale_cut_timeOverThreshold_max
-	VBox_settings->append(*HBox_Scale_cut_timeOverThreshold_max);
-        HBox_Scale_cut_timeOverThreshold_max->set_margin_start(10);
-        HBox_Scale_cut_timeOverThreshold_max->append(*Gtk::make_managed<Gtk::Label>("MAX"));
-        HBox_Scale_cut_timeOverThreshold_max->append(Scale_cut_timeOverThreshold_max);
-	Scale_cut_timeOverThreshold_max.set_hexpand(true);
-	Scale_cut_timeOverThreshold_max.set_draw_value();
-	Scale_cut_timeOverThreshold_max.set_digits(0);
-	Adjustment_cut_timeOverThreshold_max->signal_value_changed().connect([this] () -> void {
-				const double val = this->Adjustment_cut_timeOverThreshold_max->get_value();
-				this->cut_timeOverThreshold_max = val;
-                update_gui();
-			});
-	auto Separator3 = Gtk::make_managed<Gtk::Separator>();
-	VBox_settings->append(*Separator3);	
-	// Scale_cut_timeMax_min
-	auto Label4 = Gtk::make_managed<Gtk::Label>();
-	Label4->set_markup("<b> timeMax </b>");
-        VBox_settings->append(*Label4);
-	VBox_settings->append(*HBox_Scale_cut_timeMax_min);
-        HBox_Scale_cut_timeMax_min->set_margin_start(10);
-        HBox_Scale_cut_timeMax_min->append(*Gtk::make_managed<Gtk::Label>("MIN"));
-        HBox_Scale_cut_timeMax_min->append(Scale_cut_timeMax_min);
-	Scale_cut_timeMax_min.set_hexpand(true);
-	Scale_cut_timeMax_min.set_draw_value();
-	Scale_cut_timeMax_min.set_digits(0);
-	Adjustment_cut_timeMax_min->signal_value_changed().connect([this] () -> void {
-				const double val = this->Adjustment_cut_timeMax_min->get_value();
-				this->cut_timeMax_min = val;
-                update_gui();
-			});
-	// Scale_cut_timeMax_max
-	VBox_settings->append(*HBox_Scale_cut_timeMax_max);
-        HBox_Scale_cut_timeMax_max->set_margin_start(10);
-        HBox_Scale_cut_timeMax_max->append(*Gtk::make_managed<Gtk::Label>("MAX"));
-        HBox_Scale_cut_timeMax_max->append(Scale_cut_timeMax_max);
-	Scale_cut_timeMax_max.set_hexpand(true);
-	Scale_cut_timeMax_max.set_draw_value();
-	Scale_cut_timeMax_max.set_digits(0);
-	Adjustment_cut_timeMax_max->signal_value_changed().connect([this] () -> void {
-				const double val = this->Adjustment_cut_timeMax_max->get_value();
-				this->cut_timeMax_max = val;
-                update_gui();
-			});
-	Window_settings->present();
+	// calibratedTime
+	add_scale_item(VBox_settings, "<b> calibratedTime </b>",
+		Scale_cut_calibratedTime_min, Adjustment_cut_calibratedTime_min, cut_calibratedTime_min, 
+		Scale_cut_calibratedTime_max, Adjustment_cut_calibratedTime_max, cut_calibratedTime_max);
+	
+	// timeOverThreshold 
+	add_scale_item(VBox_settings, "<b> timeOverThreshold </b>",
+		Scale_cut_timeOverThreshold_min, Adjustment_cut_timeOverThreshold_min, cut_timeOverThreshold_min, 
+		Scale_cut_timeOverThreshold_max, Adjustment_cut_timeOverThreshold_max, cut_timeOverThreshold_max);
+	
+	// timeMax 
+	add_scale_item(VBox_settings, "<b> timeMax </b>",
+		Scale_cut_timeMax_min, Adjustment_cut_timeMax_min, cut_timeMax_min, 
+		Scale_cut_timeMax_max, Adjustment_cut_timeMax_max, cut_timeMax_max);
+
+    // display window	
+    Window_settings->present();
 }
 
 // inspired by button next

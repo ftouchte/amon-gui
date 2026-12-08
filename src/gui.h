@@ -81,7 +81,7 @@ protected :
 	const int binDelayCFD;
 	const double fractionCFD;
 
-	Glib::RefPtr<Gtk::Adjustment> Adjustment_amplitude_min, Adjustment_amplitude_max;
+	Glib::RefPtr<Gtk::Adjustment> Adjustment_cut_amplitude_min, Adjustment_cut_amplitude_max;
 	Glib::RefPtr<Gtk::Adjustment> Adjustment_cut_adcOffset_min, Adjustment_cut_adcOffset_max;
 	Glib::RefPtr<Gtk::Adjustment> Adjustment_cut_baselineConstant_min, Adjustment_cut_baselineConstant_max;
 	Glib::RefPtr<Gtk::Adjustment> Adjustment_cut_baselineSlope_min, Adjustment_cut_baselineSlope_max;
@@ -90,7 +90,7 @@ protected :
 	Glib::RefPtr<Gtk::Adjustment> Adjustment_cut_timeOverThreshold_min, Adjustment_cut_timeOverThreshold_max;
 	Glib::RefPtr<Gtk::Adjustment> Adjustment_cut_timeMax_min, Adjustment_cut_timeMax_max;
 	Glib::RefPtr<Gtk::Adjustment> Adjustment_zpos; 
-	Gtk::Scale Scale_amplitude_min, Scale_amplitude_max;
+	Gtk::Scale Scale_cut_amplitude_min, Scale_cut_amplitude_max;
 	Gtk::Scale Scale_cut_adcOffset_min, Scale_cut_adcOffset_max;
 	Gtk::Scale Scale_cut_baselineConstant_min, Scale_cut_baselineConstant_max;
 	Gtk::Scale Scale_cut_baselineSlope_min, Scale_cut_baselineSlope_max;
