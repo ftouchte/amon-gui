@@ -443,7 +443,7 @@ void Window::on_button_settings_clicked(){
 	auto HBox_CheckButton_wfTypes = Gtk::make_managed<Gtk::Box>(Gtk::Orientation::HORIZONTAL,10);
 	// Window for settings
 	Window_settings->set_title("Settings");
-	Window_settings->set_default_size(500,300);
+	Window_settings->set_default_size(800,300);
 	Window_settings->set_child(*VBox_settings);
 	// A lot of CheckButton(s)
 	VBox_settings->append(*HBox_CheckButton_apply_wfType_cuts);
@@ -548,44 +548,67 @@ void Window::on_button_settings_clicked(){
 			});
     CheckButton_apply_raw_cuts.set_active(false);
 
+	auto HBox_raw_cuts = Gtk::make_managed<Gtk::Box>(Gtk::Orientation::HORIZONTAL, 10);
+	auto VBox_raw_cuts_col1 = Gtk::make_managed<Gtk::Box>(Gtk::Orientation::VERTICAL, 10);
+	auto VBox_raw_cuts_col2 = Gtk::make_managed<Gtk::Box>(Gtk::Orientation::VERTICAL, 10);
+	VBox_settings->append(*HBox_raw_cuts);
+	HBox_raw_cuts->append(*VBox_raw_cuts_col1);
+	HBox_raw_cuts->append(*Gtk::make_managed<Gtk::Separator>());
+	HBox_raw_cuts->append(*VBox_raw_cuts_col2);
+
     // adcMax
-	add_scale_item(VBox_settings, "<b> amplitude </b>",
+	add_scale_item(VBox_raw_cuts_col1, "<b> amplitude </b>",
 		Scale_cut_amplitude_min, Adjustment_cut_amplitude_min, cut_amplitude_min, 
 		Scale_cut_amplitude_max, Adjustment_cut_amplitude_max, cut_amplitude_max);
-
-    // adcOffset
-	add_scale_item(VBox_settings, "<b> adcOffset </b>",
-		Scale_cut_adcOffset_min, Adjustment_cut_adcOffset_min, cut_adcOffset_min, 
-		Scale_cut_adcOffset_max, Adjustment_cut_adcOffset_max, cut_adcOffset_max);
-
-	// Baseline constant form the a linear interpolation using the first four samples
-	add_scale_item(VBox_settings, "<b> baseline constant </b>",
-		Scale_cut_baselineConstant_min, Adjustment_cut_baselineConstant_min, cut_baselineConstant_min, 
-		Scale_cut_baselineConstant_max, Adjustment_cut_baselineConstant_max, cut_baselineConstant_max);
-	// Baseline slope form the a linear interpolation using the first four samples
-	add_scale_item(VBox_settings, "<b> baseline slope </b>",
-		Scale_cut_baselineSlope_min, Adjustment_cut_baselineSlope_min, cut_baselineSlope_min, 
-		Scale_cut_baselineSlope_max, Adjustment_cut_baselineSlope_max, cut_baselineSlope_max);
-
-	// leadingEdgeTime
-	add_scale_item(VBox_settings, "<b> baseline slope </b>",
-		Scale_cut_leadingEdgeTime_min, Adjustment_cut_leadingEdgeTime_min, cut_leadingEdgeTime_min, 
-		Scale_cut_leadingEdgeTime_max, Adjustment_cut_leadingEdgeTime_max, cut_leadingEdgeTime_max);
 	
 	// calibratedTime
-	add_scale_item(VBox_settings, "<b> calibratedTime </b>",
+	add_scale_item(VBox_raw_cuts_col1, "<b> calibratedTime </b>",
 		Scale_cut_calibratedTime_min, Adjustment_cut_calibratedTime_min, cut_calibratedTime_min, 
 		Scale_cut_calibratedTime_max, Adjustment_cut_calibratedTime_max, cut_calibratedTime_max);
 	
 	// timeOverThreshold 
-	add_scale_item(VBox_settings, "<b> timeOverThreshold </b>",
+	add_scale_item(VBox_raw_cuts_col1, "<b> timeOverThreshold </b>",
 		Scale_cut_timeOverThreshold_min, Adjustment_cut_timeOverThreshold_min, cut_timeOverThreshold_min, 
 		Scale_cut_timeOverThreshold_max, Adjustment_cut_timeOverThreshold_max, cut_timeOverThreshold_max);
 	
 	// timeMax 
-	add_scale_item(VBox_settings, "<b> timeMax </b>",
+	add_scale_item(VBox_raw_cuts_col1, "<b> timeMax </b>",
 		Scale_cut_timeMax_min, Adjustment_cut_timeMax_min, cut_timeMax_min, 
 		Scale_cut_timeMax_max, Adjustment_cut_timeMax_max, cut_timeMax_max);
+
+    // adcOffset
+	add_scale_item(VBox_raw_cuts_col2, "<b> adcOffset </b>",
+		Scale_cut_adcOffset_min, Adjustment_cut_adcOffset_min, cut_adcOffset_min, 
+		Scale_cut_adcOffset_max, Adjustment_cut_adcOffset_max, cut_adcOffset_max);
+
+	// Baseline constant form the a linear interpolation using the first four samples
+	add_scale_item(VBox_raw_cuts_col2, "<b> baseline constant </b>",
+		Scale_cut_baselineConstant_min, Adjustment_cut_baselineConstant_min, cut_baselineConstant_min, 
+		Scale_cut_baselineConstant_max, Adjustment_cut_baselineConstant_max, cut_baselineConstant_max);
+	// Baseline slope form the a linear interpolation using the first four samples
+	add_scale_item(VBox_raw_cuts_col2, "<b> baseline slope </b>",
+		Scale_cut_baselineSlope_min, Adjustment_cut_baselineSlope_min, cut_baselineSlope_min, 
+		Scale_cut_baselineSlope_max, Adjustment_cut_baselineSlope_max, cut_baselineSlope_max);
+
+	// leadingEdgeTime
+	add_scale_item(VBox_raw_cuts_col2, "<b> baseline slope </b>",
+		Scale_cut_leadingEdgeTime_min, Adjustment_cut_leadingEdgeTime_min, cut_leadingEdgeTime_min, 
+		Scale_cut_leadingEdgeTime_max, Adjustment_cut_leadingEdgeTime_max, cut_leadingEdgeTime_max);
+
+	
+	// // More filtering tools
+	// auto Label_more = Gtk::make_managed<Gtk::Label>();
+    // Label_more->set_markup("<span foreground='red'> <b> More filtering tools (yes/no) </b> </span>");
+	// auto HBox_more = Gtk::make_managed<Gtk::Box>(Gtk::Orientation::HORIZONTAL, 10);
+	// auto VBox_more_col1 = Gtk::make_managed<Gtk::Box>(Gtk::Orientation::VERTICAL, 10);
+	// auto VBox_more_col2 = Gtk::make_managed<Gtk::Box>(Gtk::Orientation::VERTICAL, 10);
+	// VBox_settings->append(*HBox_raw_cuts);
+	// HBox_more->append(*VBox_more_col1);
+	// HBox_more->append(*Gtk::make_managed<Gtk::Separator>());
+	// HBox_more->append(*VBox_more_col2);
+
+	
+	
 
     // display window	
     Window_settings->present();
