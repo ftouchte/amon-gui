@@ -248,6 +248,7 @@ public :
 	void show_bank_content();
 	std::string printHipoBankIntoString(hipo::bank & bank);
 	void printHipoBankValue(std::ostringstream & out, hipo::bank & bank, hipo::schema & bankSchema, int schemaEntry, int row);
+	std::vector<double> getSignalAfterBaseineSubtraction(AhdcWire * wire);
 	
 };
 

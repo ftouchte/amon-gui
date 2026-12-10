@@ -632,7 +632,7 @@ void Window::on_button_settings_clicked(){
 		Scale_cut_baselineSlope_max, Adjustment_cut_baselineSlope_max, cut_baselineSlope_max);
 
 	// leadingEdgeTime
-	add_scale_item(VBox_raw_cuts_col2, "<b> baseline slope </b>",
+	add_scale_item(VBox_raw_cuts_col2, "<b> leadingEdgeTime </b>",
 		Scale_cut_leadingEdgeTime_min, Adjustment_cut_leadingEdgeTime_min, cut_leadingEdgeTime_min, 
 		Scale_cut_leadingEdgeTime_max, Adjustment_cut_leadingEdgeTime_max, cut_leadingEdgeTime_max);	
 
@@ -1524,12 +1524,89 @@ void Window::add_reconstruction_details(const Cairo::RefPtr<Cairo::Context>& cr,
 
 }
 
-void Window::cairo_plot_waveform_derivative(const Cairo::RefPtr<Cairo::Context>& cr, int width, int height, AhdcWire* wire, std::string annotation){
-
+// it is the beginning of add_reconstruction_details(...)
+std::vector<double> Window::getSignalAfterBaseineSubtraction(AhdcWire * wire) {
 	std::vector<double> samples = wire->pulse.get_samples();
 	if (NumberOfBins != (int) samples.size()) {
-		return ;
+		return {};
 	}
+
+	// Limits
+	int binOffsetInf = wire->pulse.get_binOffsetInf();
+	int binOffsetSup = wire->pulse.get_binOffsetSup();
+
+	// time axis
+	std::vector<double> times(NumberOfBins);
+	for (int i = 0; i < NumberOfBins; i++){
+		times[i] = samplingTime*i;
+	}
+
+	// Find the maximun
+	int binMax = 0;
+	double smax = 0;
+	for (int i = 0; i < NumberOfBins; i++) {
+		if (samples[i] > smax) {
+			smax = samples[i];
+			binMax = i;
+		}
+	}
+
+	// Find the minimum prior the maximum
+	int binMin = binMax;
+	double smin = smax;
+	for (int i = binMax-1; i >= binOffsetInf; i--) {
+		if (samples[i] < smin) {
+			smin = samples[i];
+			binMin = i;
+		}
+	}
+
+	std::vector<double> fitColor = {1.0, 0.0, 0.0, 0.6};
+	std::vector<double> sigColor = {0.2, 0.6, 0.2, 0.6};
+
+	// Fit the minimun
+	double adcMin = samples[binMin];
+	double timeMin = times[binMin];
+	if (binMin > binOffsetInf && binMin < NumberOfBins-1) {
+		double A, B, C, xpeak, ypeak;
+		std::vector<double> xx = {times[binMin-1], times[binMin], times[binMin+1]};
+		std::vector<double> yy = {samples[binMin-1], samples[binMin], samples[binMin+1]};
+		fitParabolic(xx, yy, A, B, C, xpeak, ypeak);
+		// update
+		adcMin = ypeak;
+		timeMin = xpeak;
+
+	}
+
+
+	// Remove baseline
+	std::vector<double> samplesCorr(NumberOfBins);
+	for (int i = 0; i < NumberOfBins; i++) {
+		double ti = times[i];
+		if (ti < timeMin) {
+			samplesCorr[i] = 0;
+		} else {
+			double value = samples[i] - adcMin;
+			samplesCorr[i] = value > 0 ? value : 0;
+		}
+	}
+
+	return samplesCorr;
+}
+
+
+void Window::cairo_plot_waveform_derivative(const Cairo::RefPtr<Cairo::Context>& cr, int width, int height, AhdcWire* wire, std::string annotation){
+
+	//std::vector<double> samples = this->getSignalAfterBaseineSubtraction(wire);
+
+	// // renormalisation, set all amplitude at 1000
+	// double adcMax = wire->pulse.get_adcMax();
+	// double factor = 1000/adcMax;
+	// for (int i = 0; i< NumberOfBins; i++) {
+	// 	samples[i] *= factor;
+	// }
+
+	std::vector<double> samples = wire->pulse.get_samples();
 
 	int binOffsetInf = wire->pulse.get_binOffsetInf();
 	int binOffsetSup = wire->pulse.get_binOffsetSup();
@@ -1553,6 +1630,16 @@ void Window::cairo_plot_waveform_derivative(const Cairo::RefPtr<Cairo::Context>&
 		ymin = (ymin < vy[i]) ? ymin : vy[i];
 		ymax = (ymax > vy[i]) ? ymax : vy[i];
 	}
+
+	// Renormalisation
+	double factor = 100/ymax;
+	ymax *= factor;
+	ymin *= factor;
+	for (int i = 0; i < NumberOfBins; i++){
+		vy[i] *= factor;
+	}
+
+
 	fCanvas canvas(width, height, xmin, xmax, ymin, ymax);
 	canvas.define_coord_system(cr);
 	// canvas.draw_title(cr, "");
