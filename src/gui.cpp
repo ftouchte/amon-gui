@@ -2065,7 +2065,7 @@ void Window::drawHistograms() {
 	button1->signal_clicked().connect([this, draw_function1] () -> void {
 				auto window = Gtk::make_managed<Gtk::Window>();
 				window->set_title("");
-				window->set_default_size(1200,800);
+				window->set_default_size(800,600);
 				auto area1_bis = Gtk::make_managed<Gtk::DrawingArea>();
 				area1_bis->set_draw_func(draw_function1);
 				window->set_child(*area1_bis);
@@ -2085,7 +2085,7 @@ void Window::drawHistograms() {
 	button5->signal_clicked().connect([this, draw_function5] () -> void {
 				auto window = Gtk::make_managed<Gtk::Window>();
 				window->set_title("");
-				window->set_default_size(1200,800);
+				window->set_default_size(800,600);
 				auto area5_bis = Gtk::make_managed<Gtk::DrawingArea>();
 				area5_bis->set_draw_func(draw_function5);
 				window->set_child(*area5_bis);
@@ -2104,7 +2104,7 @@ void Window::drawHistograms() {
 	button2->signal_clicked().connect([this, draw_function2] () -> void {
 				auto window = Gtk::make_managed<Gtk::Window>();
 				window->set_title("");
-				window->set_default_size(1200,800);
+				window->set_default_size(800,600);
 				auto area2_bis = Gtk::make_managed<Gtk::DrawingArea>();
 				area2_bis->set_draw_func(draw_function2);
 				window->set_child(*area2_bis);
@@ -2123,7 +2123,7 @@ void Window::drawHistograms() {
 	button3->signal_clicked().connect([this, draw_function3] () -> void {
 				auto window = Gtk::make_managed<Gtk::Window>();
 				window->set_title("");
-				window->set_default_size(1200,800);
+				window->set_default_size(800,600);
 				auto area3_bis = Gtk::make_managed<Gtk::DrawingArea>();
 				area3_bis->set_draw_func(draw_function3);
 				window->set_child(*area3_bis);
@@ -2142,7 +2142,7 @@ void Window::drawHistograms() {
 	button4->signal_clicked().connect([this, draw_function4] () -> void {
 				auto window = Gtk::make_managed<Gtk::Window>();
 				window->set_title("");
-				window->set_default_size(1200,800);
+				window->set_default_size(800,600);
 				auto area4_bis = Gtk::make_managed<Gtk::DrawingArea>();
 				area4_bis->set_draw_func(draw_function4);
 				window->set_child(*area4_bis);
@@ -2161,7 +2161,7 @@ void Window::drawHistograms() {
 	button6->signal_clicked().connect([this, draw_function6] () -> void {
 				auto window = Gtk::make_managed<Gtk::Window>();
 				window->set_title("");
-				window->set_default_size(1200,800);
+				window->set_default_size(800,600);
 				auto area6_bis = Gtk::make_managed<Gtk::DrawingArea>();
 				area6_bis->set_draw_func(draw_function6);
 				window->set_child(*area6_bis);
@@ -3475,7 +3475,7 @@ std::string Window::printHipoBankIntoString(hipo::bank & bank) {
 		}
 		out << "\n";
 			
-		printf("\n");
+		//printf("\n");
 	}
 	return out.str();
 }
