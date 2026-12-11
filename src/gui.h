@@ -249,6 +249,7 @@ public :
 	std::string printHipoBankIntoString(hipo::bank & bank);
 	void printHipoBankValue(std::ostringstream & out, hipo::bank & bank, hipo::schema & bankSchema, int schemaEntry, int row);
 	std::vector<double> getSignalAfterBaseineSubtraction(AhdcWire * wire);
+	void cairo_plot_waveform_incrementation(const Cairo::RefPtr<Cairo::Context>& cr, int width, int height, AhdcWire* wire, std::string annotation);
 	
 };
 

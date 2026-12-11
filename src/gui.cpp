@@ -1597,15 +1597,6 @@ std::vector<double> Window::getSignalAfterBaseineSubtraction(AhdcWire * wire) {
 
 void Window::cairo_plot_waveform_derivative(const Cairo::RefPtr<Cairo::Context>& cr, int width, int height, AhdcWire* wire, std::string annotation){
 
-	//std::vector<double> samples = this->getSignalAfterBaseineSubtraction(wire);
-
-	// // renormalisation, set all amplitude at 1000
-	// double adcMax = wire->pulse.get_adcMax();
-	// double factor = 1000/adcMax;
-	// for (int i = 0; i< NumberOfBins; i++) {
-	// 	samples[i] *= factor;
-	// }
-
 	std::vector<double> samples = wire->pulse.get_samples();
 
 	int binOffsetInf = wire->pulse.get_binOffsetInf();
@@ -1630,15 +1621,6 @@ void Window::cairo_plot_waveform_derivative(const Cairo::RefPtr<Cairo::Context>&
 		ymin = (ymin < vy[i]) ? ymin : vy[i];
 		ymax = (ymax > vy[i]) ? ymax : vy[i];
 	}
-
-	// Renormalisation
-	double factor = 100/ymax;
-	ymax *= factor;
-	ymin *= factor;
-	for (int i = 0; i < NumberOfBins; i++){
-		vy[i] *= factor;
-	}
-
 
 	fCanvas canvas(width, height, xmin, xmax, ymin, ymax);
 	canvas.define_coord_system(cr);
@@ -1699,7 +1681,125 @@ void Window::cairo_plot_waveform_derivative(const Cairo::RefPtr<Cairo::Context>&
 
 		printf("A : %lf, B : %lf, C : %lf, xp : %lf, yp : %lf\n", A, B, C, xpeak, ypeak);
 		char buffer[200];
-		sprintf(buffer, "time based on the slope = %.*lf", 2, xpeak); 
+		sprintf(buffer, "Signal derivative, peak location = %.*lf", 2, xpeak); 
+		canvas.draw_title(cr, buffer);
+
+		for (int i = 0; i < 3; i++){
+			cr->set_source_rgba(1.0, 0.0, 0.0, 0.6);
+			cr->arc(x2w(xx[i]), y2h(yy[i]) , 0.01*seff, 0, 2*M_PI);
+			cr->fill();
+		}
+
+		// Draw
+		int Npts = 100;
+		double xdelta = 100;
+		double xinf = xpeak - xdelta;
+		double xsup = xpeak + xdelta;
+		std::vector<double> px(Npts+1), py(Npts+1);
+		for (int i = 0; i <= Npts; i++) {
+			px[i] = xinf + i*(xsup-xinf)/Npts;
+			py[i] = A*px[i]*px[i] + B*px[i] + C;
+		} 
+		cr->set_source_rgba(1.0, 0.0, 0.0, 0.6);
+		cr->set_line_width(0.005*seff);
+		cr->move_to(x2w(px[0]),y2h(py[0]));
+		for (int i = 1; i <= Npts; i++) {
+			// draw a line between points i and i-1
+			cr->line_to(x2w(px[i]),y2h(py[i]));
+		}
+		cr->stroke();
+
+	}
+
+}
+
+void Window::cairo_plot_waveform_incrementation(const Cairo::RefPtr<Cairo::Context>& cr, int width, int height, AhdcWire* wire, std::string annotation){
+
+	std::vector<double> samples = wire->pulse.get_samples();
+
+	int binOffsetInf = wire->pulse.get_binOffsetInf();
+	int binOffsetSup = wire->pulse.get_binOffsetSup();
+
+	std::vector<double> vx(NumberOfBins), vy(NumberOfBins);
+	for (int i = 0; i < NumberOfBins; i++){
+		vx[i] = samplingTime*i;
+		if (i >= binOffsetInf && i <= binOffsetSup-2) {
+			vy[i] = 100.0*(samples[i+1]-samples[i])/samples[i];
+		} else {
+			vy[i] = 0;
+		}
+	}
+
+
+	double xmin = vx[0], xmax = vx[0];
+	double ymin = vy[0], ymax = vy[0];
+	for (int i = 0; i < NumberOfBins; i++){
+		xmin = (xmin < vx[i]) ? xmin : vx[i];
+ 		xmax = (xmax > vx[i]) ? xmax : vx[i];
+		ymin = (ymin < vy[i]) ? ymin : vy[i];
+		ymax = (ymax > vy[i]) ? ymax : vy[i];
+	}
+
+	fCanvas canvas(width, height, xmin, xmax, ymin, ymax);
+	canvas.define_coord_system(cr);
+	// canvas.draw_title(cr, "");
+	canvas.draw_xtitle(cr, "time (ns)");
+	canvas.draw_ytitle(cr, "Percentage [%]");
+	// x coord to width
+	auto x2w = [canvas] (double x) {
+		return canvas.x2w(x);
+	};
+	// y coord to height
+	auto y2h = [canvas] (double y) {
+		return canvas.y2h(y);
+	};
+
+	// draw frame and axis
+	canvas.set_frame_line_width(0.005);
+	canvas.draw_frame(cr); // can be placed here or at the end, the most important is to have defined `canvas.define_coord_system(cr);` before draw plots
+
+	int seff = canvas.get_seff();
+	int heff = canvas.get_heff();
+	int weff = canvas.get_weff();
+
+	// Display the layer ID
+	cr->set_source_rgb(0.0, 0.0, 0.0);
+	cr->select_font_face("@cairo:sans-serif",Cairo::ToyFontFace::Slant::NORMAL,Cairo::ToyFontFace::Weight::NORMAL);
+	cr->set_font_size(seff*0.1);
+	cr->move_to(weff*0.7, -heff*0.8);
+	cr->show_text(annotation);
+
+
+	// Draw points : waveform
+	cr->set_source_rgb(0.0, 0.0, 1.0);
+	cr->set_line_width(0.01*seff);
+	cr->move_to(x2w(vx[0]),y2h(vy[0]));
+	for (int i = 1; i < NumberOfBins; i++) {
+		// draw a line between points i and i-1
+		cr->line_to(x2w(vx[i]),y2h(vy[i]));
+	}
+	cr->stroke();
+
+
+	// parabolic fit
+	int binMax = 0;
+	double max = vy[0]; // overwrite
+	for (int i = 0; i < (int) vx.size(); i++) {
+		if (samples[i] > 0 && vy[i] > max) {
+			binMax = i;
+			max = vy[i];
+		}
+			
+	}
+	if (binMax > 0 && binMax < (int) vx.size() -1) {
+		double A, B, C, xpeak, ypeak;
+		std::vector<double> xx = {vx[binMax-1], vx[binMax], vx[binMax+1]};
+		std::vector<double> yy = {vy[binMax-1], vy[binMax], vy[binMax+1]};
+		fitParabolic(xx, yy, A, B, C, xpeak, ypeak);
+
+		printf("A : %lf, B : %lf, C : %lf, xp : %lf, yp : %lf\n", A, B, C, xpeak, ypeak);
+		char buffer[200];
+		sprintf(buffer, "100*s[i+1]-s[i])/s[i], peak location = %.*lf", 2, xpeak); 
 		canvas.draw_title(cr, buffer);
 
 		for (int i = 0; i < 3; i++){
@@ -2381,7 +2481,7 @@ void Window::draw_wire_signal_and_derivative(AhdcWire* wire, int layer, int comp
 	auto grid = Gtk::make_managed<Gtk::Grid>();
 	
 	auto window0 = Gtk::make_managed<Gtk::Window>();
-	window0->set_default_size(800,1200);
+	window0->set_default_size(1600,1200);
 	window0->set_child(*grid);
 		
 	// Signal
@@ -2412,7 +2512,7 @@ void Window::draw_wire_signal_and_derivative(AhdcWire* wire, int layer, int comp
 		
 		// event controller
 		std::string name = "";
-		name = name + buffer + " signal";
+		name = name + buffer + " signal1";
 		area->set_name(name);
 		renderers[name.c_str()] = draw_function;
 
@@ -2458,6 +2558,96 @@ void Window::draw_wire_signal_and_derivative(AhdcWire* wire, int layer, int comp
 		// event controller
 		std::string name = "";
 		name = name + buffer + " derivative";
+		area->set_name(name);
+		renderers[name.c_str()] = draw_function;
+
+		auto secondary_mouse_click = Gtk::GestureClick::create();
+		secondary_mouse_click->set_button(GDK_BUTTON_SECONDARY);
+		secondary_mouse_click->signal_pressed().connect([this, secondary_mouse_click] (int, double, double) -> void {
+			auto widget = secondary_mouse_click->get_widget();
+			std::string name = widget->get_name();
+			int width = widget->get_width();
+			int height = widget->get_height();
+			std::cout << "Widget name : " << name << std::endl;
+			ask_user_confirmation_to_save_as_pdf(name, width, height);
+		});
+		area->add_controller(secondary_mouse_click);
+	}
+
+	// Signal
+	{
+		char buffer[50];
+		sprintf(buffer, "L%d W%d", layer, component);
+		auto area = Gtk::make_managed<Gtk::DrawingArea>();
+		area->set_hexpand(true);
+		area->set_vexpand(true);
+		auto draw_function = [this, wire, buffer] (const Cairo::RefPtr<Cairo::Context>& cr, int width, int height) {
+							if (wire->pulse.get_samples().size() == 0) {
+								cr->set_source_rgb(0.0, 0.0, 0.0);
+								cr->select_font_face("@cairo:sans-serif",Cairo::ToyFontFace::Slant::NORMAL,Cairo::ToyFontFace::Weight::NORMAL);
+								cr->set_font_size(0.1*height);
+								cr->move_to(0, height);
+								Cairo::TextExtents te;
+								cr->get_text_extents(buffer, te);
+								int wpos = 0.5*width - 0.5*te.width;
+								int hpos = height - 0.5*te.height;
+								cr->move_to(wpos, hpos);
+								cr->show_text(buffer);
+							} else {
+								cairo_plot_waveform(cr, width, height, wire, buffer);
+							}
+						};
+		area->set_draw_func(draw_function);
+		grid->attach(*area, 1, 0);
+		
+		// event controller
+		std::string name = "";
+		name = name + buffer + " signal2";
+		area->set_name(name);
+		renderers[name.c_str()] = draw_function;
+
+		auto secondary_mouse_click = Gtk::GestureClick::create();
+		secondary_mouse_click->set_button(GDK_BUTTON_SECONDARY);
+		secondary_mouse_click->signal_pressed().connect([this, secondary_mouse_click] (int, double, double) -> void {
+			auto widget = secondary_mouse_click->get_widget();
+			std::string name = widget->get_name();
+			int width = widget->get_width();
+			int height = widget->get_height();
+			std::cout << "Widget name : " << name << std::endl;
+			ask_user_confirmation_to_save_as_pdf(name, width, height);
+		});
+		area->add_controller(secondary_mouse_click);
+	}
+
+	// Signal incrementation
+	{
+		char buffer[50];
+		sprintf(buffer, "L%d W%d", layer, component);
+		auto area = Gtk::make_managed<Gtk::DrawingArea>();
+		area->set_hexpand(true);
+		area->set_vexpand(true);
+		auto draw_function = [this, wire, buffer] (const Cairo::RefPtr<Cairo::Context>& cr, int width, int height) {
+							if (wire->pulse.get_samples().size() == 0) {
+								cr->set_source_rgb(0.0, 0.0, 0.0);
+								cr->select_font_face("@cairo:sans-serif",Cairo::ToyFontFace::Slant::NORMAL,Cairo::ToyFontFace::Weight::NORMAL);
+								cr->set_font_size(0.1*height);
+								cr->move_to(0, height);
+								Cairo::TextExtents te;
+								cr->get_text_extents(buffer, te);
+								int wpos = 0.5*width - 0.5*te.width;
+								int hpos = height - 0.5*te.height;
+								cr->move_to(wpos, hpos);
+								cr->show_text(buffer);
+							} else {
+								cairo_plot_waveform_incrementation(cr, width, height, wire, buffer);								
+							}
+						};
+		area->set_draw_func(draw_function);
+		grid->attach(*area, 1, 1);
+		
+		// event controller
+		std::string name = "";
+		name = name + buffer + " incrementation";
 		area->set_name(name);
 		renderers[name.c_str()] = draw_function;
 
