@@ -248,6 +248,7 @@ public :
 	void show_bank_content();
 	std::string printHipoBankIntoString(hipo::bank & bank);
 	void printHipoBankValue(std::ostringstream & out, hipo::bank & bank, hipo::schema & bankSchema, int schemaEntry, int row);
+	void add_drawing_area_to_event_controller(Gtk::DrawingArea* area, std::function<void(const Cairo::RefPtr<Cairo::Context>& cr, int width, int height)> draw_function, std::string name);
 	
 };
 

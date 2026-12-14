@@ -2069,6 +2069,7 @@ void Window::drawHistograms() {
 				auto area1_bis = Gtk::make_managed<Gtk::DrawingArea>();
 				area1_bis->set_draw_func(draw_function1);
 				window->set_child(*area1_bis);
+				this->add_drawing_area_to_event_controller(area1_bis, draw_function1,"histo1");
 				window->show();
 			});
 	Grid_histograms.attach(*button1,1,1);
@@ -2089,6 +2090,7 @@ void Window::drawHistograms() {
 				auto area5_bis = Gtk::make_managed<Gtk::DrawingArea>();
 				area5_bis->set_draw_func(draw_function5);
 				window->set_child(*area5_bis);
+				this->add_drawing_area_to_event_controller(area5_bis, draw_function5,"histo5");
 				window->show();
 			});
 	Grid_histograms.attach(*button5,2,1);
@@ -2108,6 +2110,7 @@ void Window::drawHistograms() {
 				auto area2_bis = Gtk::make_managed<Gtk::DrawingArea>();
 				area2_bis->set_draw_func(draw_function2);
 				window->set_child(*area2_bis);
+				this->add_drawing_area_to_event_controller(area2_bis, draw_function2,"histo2");
 				window->show();
 			});
 	Grid_histograms.attach(*button2,3,1);
@@ -2127,6 +2130,7 @@ void Window::drawHistograms() {
 				auto area3_bis = Gtk::make_managed<Gtk::DrawingArea>();
 				area3_bis->set_draw_func(draw_function3);
 				window->set_child(*area3_bis);
+				this->add_drawing_area_to_event_controller(area3_bis, draw_function3,"histo3");
 				window->show();
 			});
 	Grid_histograms.attach(*button3,1,2);
@@ -2146,6 +2150,7 @@ void Window::drawHistograms() {
 				auto area4_bis = Gtk::make_managed<Gtk::DrawingArea>();
 				area4_bis->set_draw_func(draw_function4);
 				window->set_child(*area4_bis);
+				this->add_drawing_area_to_event_controller(area4_bis, draw_function4,"histo4");
 				window->show();
 			});
 	Grid_histograms.attach(*button4,2,2);
@@ -2165,6 +2170,7 @@ void Window::drawHistograms() {
 				auto area6_bis = Gtk::make_managed<Gtk::DrawingArea>();
 				area6_bis->set_draw_func(draw_function6);
 				window->set_child(*area6_bis);
+				this->add_drawing_area_to_event_controller(area6_bis, draw_function6,"histo6");
 				window->show();
 			});
 	Grid_histograms.attach(*button6,3,2);
@@ -2287,6 +2293,22 @@ void Window::draw_wire_signal(AhdcWire* wire, int layer, int component, std::str
 			window->show();
 		}
 	}
+}
+
+void Window::add_drawing_area_to_event_controller(Gtk::DrawingArea* area, std::function<void(const Cairo::RefPtr<Cairo::Context>& cr, int width, int height)> draw_function, std::string name) {
+	area->set_name(name);
+	renderers[name.c_str()] = draw_function;
+	auto secondary_mouse_click = Gtk::GestureClick::create();
+	secondary_mouse_click->set_button(GDK_BUTTON_SECONDARY);
+	secondary_mouse_click->signal_pressed().connect([this, secondary_mouse_click] (int, double, double) -> void {
+		auto widget = secondary_mouse_click->get_widget();
+		std::string name = widget->get_name();
+		int width = widget->get_width();
+		int height = widget->get_height();
+		std::cout << "Widget name : " << name << std::endl;
+		ask_user_confirmation_to_save_as_pdf(name, width, height);
+	});
+	area->add_controller(secondary_mouse_click);
 }
 
 void Window::draw_wire_signal_and_derivative(AhdcWire* wire, int layer, int component) {
