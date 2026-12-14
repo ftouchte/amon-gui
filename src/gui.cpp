@@ -1310,20 +1310,21 @@ void Window::add_reconstruction_details(const Cairo::RefPtr<Cairo::Context>& cr,
 		times[i] = samplingTime*i;
 	}
 
-	// Find the maximun
-	int binMax = 0;
-	double smax = 0;
-	for (int i = 0; i < NumberOfBins; i++) {
-		if (samples[i] > smax) {
-			smax = samples[i];
-			binMax = i;
+	// Find the maximun slope
+	int binSlopeMax = 0;
+	double slopemax = 0;
+	for (int i = binOffsetInf; i < NumberOfBins; i++) {
+		double slope = samples[i+1]-samples[i];
+		if (slope > slopemax) {
+			slopemax = slope;
+			binSlopeMax = i;
 		}
 	}
 
 	// Find the minimum prior the maximum
-	int binMin = binMax;
-	double smin = smax;
-	for (int i = binMax-1; i >= binOffsetInf; i--) {
+	int binMin = binSlopeMax;
+	double smin = samples[binSlopeMax];
+	for (int i = binSlopeMax-1; i >= binOffsetInf && i >= binSlopeMax-4; i--) {
 		if (samples[i] < smin) {
 			smin = samples[i];
 			binMin = i;
@@ -1398,6 +1399,15 @@ void Window::add_reconstruction_details(const Cairo::RefPtr<Cairo::Context>& cr,
 		cr->stroke();
 	}
 
+	// Find the maximun
+	int binMax = binSlopeMax;
+	double smax = samplesCorr[binSlopeMax];
+	for (int i = binSlopeMax; i < NumberOfBins; i++) {
+		if (samplesCorr[i] > smax) {
+			smax = samplesCorr[i];
+			binMax = i;
+		}
+	}
 
 	// Fit the maximun
 	double adcMax = samplesCorr[binMax];
