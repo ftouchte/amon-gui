@@ -1622,6 +1622,14 @@ void Window::cairo_plot_waveform_derivative(const Cairo::RefPtr<Cairo::Context>&
 		ymax = (ymax > vy[i]) ? ymax : vy[i];
 	}
 
+	// Renormalisation
+	double factor = 100/ymax;
+	ymax *= factor;
+	ymin *= factor;
+	for (int i = 0; i < NumberOfBins; i++){
+		vy[i] *= factor;
+	}
+
 	fCanvas canvas(width, height, xmin, xmax, ymin, ymax);
 	canvas.define_coord_system(cr);
 	// canvas.draw_title(cr, "");
