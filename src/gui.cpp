@@ -58,10 +58,10 @@ Window::Window() :
 	binDelayCFD(5),
 	fractionCFD(0.3),
 	// Value, lower, upper, step_increment, page_increment, page_size
-	Adjustment_cut_amplitude_min(Gtk::Adjustment::create(0.0, 0.0, ADC_LIMIT, 1, 0.0, 0.0)),
+	Adjustment_cut_amplitude_min(Gtk::Adjustment::create(30.0, 0.0, ADC_LIMIT, 1, 0.0, 0.0)),
 	Adjustment_cut_amplitude_max(Gtk::Adjustment::create(ADC_LIMIT, 0.0, ADC_LIMIT, 1, 0.0, 0.0)),
-	Adjustment_cut_adcOffset_min(Gtk::Adjustment::create(120, 0.0, 1000, 1, 0.0, 0.0)),
-	Adjustment_cut_adcOffset_max(Gtk::Adjustment::create(350, 0.0, 1000, 1, 0.0, 0.0)),
+	Adjustment_cut_adcOffset_min(Gtk::Adjustment::create(0, 0.0, 1000, 1, 0.0, 0.0)),
+	Adjustment_cut_adcOffset_max(Gtk::Adjustment::create(400, 0.0, 1000, 1, 0.0, 0.0)),
 	Adjustment_cut_baselineConstant_min(Gtk::Adjustment::create(0.0, 0.0, 1000, 1, 0.0, 0.0)),
 	Adjustment_cut_baselineConstant_max(Gtk::Adjustment::create(1000, 0.0, 1000, 1, 0.0, 0.0)),
 	Adjustment_cut_baselineSlope_min(Gtk::Adjustment::create(-150, -150, 1000, 1, 0.0, 0.0)),
