@@ -2931,7 +2931,7 @@ void Window::on_draw_occupancy(const Cairo::RefPtr<Cairo::Context>& cr, int widt
 	double occ_min = (100.0*i_occ_min)/hipo_nEvent; // expressed in %
 	double occ_max = (100.0*i_occ_max)/hipo_nEvent;
 	//printf("adc_min : %lf, adc_max : %lf, occ_min : %lf, occ_max : %lf\n", adc_min, adc_max, occ_min, occ_max);
-	fColorPalette Palette(5, 1);
+	fColorPalette Palette(2, 2);
 	cr->set_source_rgb(0.0, 0.0, 0.0);
 	cr->set_line_width(0.005*seff);
 	cr->move_to(x2w(80) + 0.01*window_size, y2h(-80)); // 0.1*window_size is the extra margin of right_margin
@@ -2954,8 +2954,7 @@ void Window::on_draw_occupancy(const Cairo::RefPtr<Cairo::Context>& cr, int widt
 	{ // Draw occ_max
 		char buffer[50];
 		sprintf(buffer, "%.0lf %%", occ_max);
-		fColor rgb = Palette.get_color(Palette.get_ncolors()-1);
-		cr->set_source_rgb(rgb.r, rgb.g, rgb.b);
+		cr->set_source_rgb(0, 0, 0);
 		cr->select_font_face("@cairo:sans-serif",Cairo::ToyFontFace::Slant::NORMAL,Cairo::ToyFontFace::Weight::NORMAL);
 		cr->set_font_size(canvas.get_label_size());
 		Cairo::TextExtents te;
@@ -2967,8 +2966,7 @@ void Window::on_draw_occupancy(const Cairo::RefPtr<Cairo::Context>& cr, int widt
 	{ 
 		char buffer[50];
 		sprintf(buffer, "%.0lf %%", occ_min);
-		fColor rgb = Palette.get_color(0);
-		cr->set_source_rgb(rgb.r, rgb.g, rgb.b);
+		cr->set_source_rgb(0, 0, 0);
 		cr->select_font_face("@cairo:sans-serif",Cairo::ToyFontFace::Slant::NORMAL,Cairo::ToyFontFace::Weight::NORMAL);
 		cr->set_font_size(canvas.get_label_size());
 		Cairo::TextExtents te;
@@ -3418,7 +3416,7 @@ bool Window::hasAHitOnAllLayers(int trackid, hipo::bank hitBank) {
 			//std::cout << layer << " ";
         }
     }
-	std::cout << std::endl;
+	//std::cout << std::endl;
     USet allLayers = {11, 21, 22, 31, 32, 41, 42, 51};
     USet r;
 	//std::cout << "r : ";
