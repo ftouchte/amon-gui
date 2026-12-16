@@ -632,7 +632,7 @@ void Window::on_button_settings_clicked(){
 		Scale_cut_baselineSlope_max, Adjustment_cut_baselineSlope_max, cut_baselineSlope_max);
 
 	// leadingEdgeTime
-	add_scale_item(VBox_raw_cuts_col2, "<b> baseline slope </b>",
+	add_scale_item(VBox_raw_cuts_col2, "<b> leadingEdgeTime </b>",
 		Scale_cut_leadingEdgeTime_min, Adjustment_cut_leadingEdgeTime_min, cut_leadingEdgeTime_min, 
 		Scale_cut_leadingEdgeTime_max, Adjustment_cut_leadingEdgeTime_max, cut_leadingEdgeTime_max);	
 
@@ -1612,7 +1612,7 @@ void Window::cairo_plot_waveform_derivative(const Cairo::RefPtr<Cairo::Context>&
 
 		printf("A : %lf, B : %lf, C : %lf, xp : %lf, yp : %lf\n", A, B, C, xpeak, ypeak);
 		char buffer[200];
-		sprintf(buffer, "time based on the slope = %.*lf", 2, xpeak); 
+		sprintf(buffer, "peak location = %.*lf ns", 2, xpeak); 
 		canvas.draw_title(cr, buffer);
 
 		for (int i = 0; i < 3; i++){
